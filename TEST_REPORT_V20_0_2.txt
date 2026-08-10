@@ -1,0 +1,8 @@
+V20.0.2 targeted tests
+
+PASS — Python py_compile.
+PASS — Dragging Force with 12 Dancing rounds and a printed 2-round cost consumed all 12 banked rounds while leaving the ordinary 4-round magazine untouched.
+PASS — The same 12-round Dragging Force detonation produced the capped ammo-signature modifier (+6 clash, +110% additive damage).
+PASS — Boris Discipline with 12 Dancing rounds + 4 ordinary rounds consumed all 16 rounds and emptied both bank and magazine; signature scaling reached +6 clash / +96% additive damage.
+PASS — Summary Judgment with a 20-round Dance bank detonated all 20 despite its normal 5-round cost, leaving the ordinary magazine untouched; scaling capped at +7 clash / +100% additive damage.
+PASS — Impugnatio Ultima is tagged for 25-percentage-point Evade penetration and combat resolution subtracts 0.25 from ordinary Evade before the dodge check.

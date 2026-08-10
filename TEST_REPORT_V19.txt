@@ -1,0 +1,74 @@
+CURFEW BOT V19 TEST REPORT
+==========================
+
+Scope
+-----
+This environment does not have discord.py installed and was not connected to the live Discord server. Testing therefore used:
+1. Python bytecode compilation.
+2. A local Discord API stub sufficient to import the complete module and execute combat/data helpers without contacting Discord.
+3. Targeted runtime mechanic checks.
+4. Package/media existence checks.
+
+Results
+-------
+PASS — python -m py_compile on final package curfew_bot.py.
+PASS — full source import under local Discord stub.
+PASS — 248 combat pages loaded without import-time NameError.
+PASS — 70 weapons / 69 outfits loaded.
+PASS — Distorted Kaysey raid is registered.
+PASS — Rèxīniú is S / Mythic.
+PASS — Rita raid HP = 1,160,000.
+PASS — Distorted Kaysey phase-I HP = 1,250,000.
+PASS — Distortion core phase-II HP constant = 750,000.
+PASS — HARD raid chance = 30%; HP multiplier > 1.
+PASS — all 21 required V19 Kaysey/Rèxīniú/raid art files exist in the package.
+
+Targeted runtime combat checks
+------------------------------
+PASS — Burn and Bleed use the same 0.75% rank-reference formula.
+PASS — 20 Burn on an unresisted S-rank reference deals 2,400 and decays 20 -> 10.
+PASS — 20 Bleed on an unresisted S-rank reference deals 2,400 and decays 20 -> 10.
+PASS — raid Burn uses the 20% raid-boss DoT coefficient.
+PASS — raid Rita Bleed uses the common 20% raid-boss coefficient.
+PASS — Kaysey 80% ordinary Evade produces 40% base True Evade.
+PASS — Agna 30 Hexagrams = 30% True Armour conversion.
+PASS — Kalo reload helper generates ammunition.
+PASS — ammunition spends correctly.
+PASS — unspecified ranged pages default to at least one ammunition round.
+PASS — Atelier Logic costs 1 round.
+PASS — ALL HANDS ON DECK costs 6 rounds.
+PASS — Focus Fire is globally selectable rather than weapon-only.
+PASS — Rèxīniú outfit has exactly 0 Evade.
+PASS — Rèxīniú outfit halves Burn damage.
+PASS — Rèxīniú first Dragging Force spends one Rhino Mark and buffs the attack.
+PASS — second Mark expenditure creates one Ballistic Round.
+PASS — Ballistic Dragging Force consumes the Ballistic Round and gains Heavy Roll / anti-Dodge / large power.
+PASS — Xiao is no longer treated as a locked-deck player identity.
+PASS — Xiao base-deck pages are now S-rank.
+PASS — Red Mist moderated values loaded (Vertical 18, Horizontal 20).
+PASS — Purple Tear moderated Mirage Storm loaded (18 clash).
+PASS — Baral moderated Trisereum loaded (21 clash).
+PASS — Boris ammo-detonation code references the actual boris_steel_knuckles ID.
+PASS — Maestro converts 30 Elegance into 30 Desperation and switches deck state.
+PASS — I Will Succeed lethal save activates in lethal raid/deathmatch conditions and returns Kaysey at 5% HP.
+PASS — Distorted Kaysey standard boss object builds at 1,250,000 HP.
+PASS — hard Distorted Kaysey builds at the configured hard HP multiplier.
+PASS — a lethal phase-I raid hit locks Distorted Kaysey at exactly 10 HP and primes the undistortion transition.
+
+Static/system checks
+--------------------
+PASS — global ranged ammunition cost helper defaults every ranged page to at least one round unless explicitly overridden.
+PASS — Burn/Bleed stored stacks halve after ticks.
+PASS — raid status application multiplier = 40%.
+PASS — raid DoT damage multiplier = 20%.
+PASS — hard reward path guarantees raid weapon+outfit to every participant on victory.
+PASS — contribution reward path keeps non-zero XP/ticket floors.
+PASS — trade command group exists with give/request/swap operations.
+PASS — trade acceptance re-checks ownership and performs transfers inside the database lock/transaction.
+PASS — package contains no .env, player_stats.sqlite3 or __pycache__.
+
+Known intentional choices
+-------------------------
+• The user's two Kaysey HP figures were interpreted as 1.25M shell + 750k undistortion core, with Desperate Kaysey as the allied support unit in phase II.
+• No separate Captured Moment — Desperate art was supplied; the normal Captured Moment art is intentionally reused.
+• Hard-mode balance values are implemented and mechanically checked, but not claimed as live-server win-rate telemetry. Live player progression and party composition will still determine whether the x1.75 HP setting needs another tuning pass.

@@ -1,0 +1,65 @@
+V17 OFFLINE TEST REPORT
+=======================
+
+The V17 source was tested without connecting to Discord. A small Discord API stub was used
+only so the combat module could be imported and its pure battle/reward functions exercised.
+
+RESULTS
+-------
+Python compilation:
+  PASS
+
+Targeted invariant suite:
+  41 / 41 checks passed.
+
+Verified Agna invariants:
+  PASS - Agna weapon clash is below Ammy's base weapon clash.
+  PASS - Norweigian Etiquette base Evade is 2%.
+  PASS - an improved Godspeed retains at most 8% page Evade before tiny external modifiers.
+  PASS - 30 Hexagrams = exactly 15% True Armour.
+  PASS - Guard Shield generation is rejected while Agna is active.
+  PASS - Agna Protection is capped at 1.
+  PASS - 10,000 shield-bypassing/status-style damage at 30 Hexagrams becomes 8,500,
+         proving she still takes substantial damage.
+  PASS - 25%, 50% and 75% direct Block samples preserved the same total direct reduction
+         after conversion to True Armour, proving Hexagrams do not double-stack direct defence.
+
+Agna vs Ammy stress sample:
+  300 seeded automatic deathmatches were run with full Agna versus an optimized full Ammy
+  Hana/Udjat-style page set.
+  Result: Agna did not dominate the reference Mythic and routinely took lethal damage.
+  The test is a smoke/balance signal, not a claim of perfect competitive tiering.
+
+Raid / status checks:
+  PASS - Binah raid max HP is 740,000.
+  PASS - Burn/Bleed percentage reference uses the actual 740,000 raid max HP.
+  PASS - raid Burn and Bleed damage multipliers are 35%.
+  PASS - one Binah Burn stack resolves to the expected 1,036 base tick.
+  PASS - one Binah Bleed stack resolves to the expected 777 base trigger.
+  PASS - Burn, Bleed, Fragile and Fairy stack applications are halved on raid bosses.
+  PASS - Degraded Shockwave is tagged as a Mass Attack.
+  PASS - Binah raid schedules Degraded Shockwave as its mass signature.
+
+!deck display checks:
+  PASS - Light shown.
+  PASS - Clash modifier shown.
+  PASS - Damage Scale shown.
+  PASS - Block shown.
+  PASS - Evade shown.
+  PASS - full passive/effect description retained.
+
+Raid reward checks:
+  PASS - failed + survived = 8 Pool / 2 Unique / 5,000 XP.
+  PASS - failed + dead = 4 Pool / 1 Unique / 2,500 XP.
+  PASS - won + survived = full tested Pool roll / 5 Unique / 10,000 XP.
+  PASS - won + dead = half tested Pool roll / 2 Unique / 5,000 XP.
+
+Raid routing checks:
+  PASS - announcement channel = 1535671714015609024.
+  PASS - ping role = 1535671073625079858.
+
+LIMITATIONS
+-----------
+These are offline engine tests. They do not prove Discord permissions, channel visibility,
+role hierarchy, network connectivity or live message delivery. The raid announcement channel
+must be visible/sendable by the bot and the bot must be able to mention the configured role.

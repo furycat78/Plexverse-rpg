@@ -1,0 +1,94 @@
+V18 OFFLINE TEST REPORT
+=======================
+
+Environment
+-----------
+The model execution environment did not have discord.py installed and internet package installation was unavailable. Combat/runtime testing therefore used a small local Discord API stub sufficient to import the module and exercise the RPG/raid logic without connecting to Discord. The final source was also compiled directly with Python.
+
+No test imported or modified the user's real player_stats.sqlite3. Tests ran from /tmp with a temporary database created beside the copied module.
+
+Results
+-------
+1. Python syntax compilation: PASS
+
+2. Targeted V18 invariant suite: 62/62 PASS
+   Covered:
+   - all six new special page registrations
+   - raid-only gear exclusions
+   - raid aliases
+   - Rita Jikan/Thumb S-rank page upgrades
+   - Granhier B-Liu S-rank upgrades
+   - Rita's exact 75% Bleed-damage resistance
+   - Rita self-Bleed clash/damage scaling
+   - full player Rita 2% recovery
+   - Up... dice lock + And Over preparation
+   - Rush Forward self-Bleed scaling/transfer
+   - E.G.O 15% heal
+   - Granhier Burn immunity and non-decay
+   - Drazk'hlor Burn/Light/furnace scaling
+   - Azure Flame conversion and persistent reservoir
+   - normal Azure percentage true damage
+   - River-death 30% max-HP Azure hit
+   - no duplicated Up... or Drazk'hlor in raid boss zones
+   - Rita 50% phase transition + E.G.O heal
+   - Rita friendly-fire schedule
+   - River event soft guarantee by round 7
+   - Rita third-round borrowed S-page action
+   - normal battle weapon/outfit display source path
+   - paginated inventory embed length + sorting
+   - three mixed old/new identity combat regression scenarios
+
+3. Structural/database audit: 342/342 PASS
+   Covered:
+   - duplicate card IDs
+   - duplicate weapon IDs
+   - duplicate outfit IDs
+   - every weapon signature references a real page
+   - every raid weapon/outfit/loot ID exists
+   - every raid deck page exists
+   - every mass signature exists
+   - every signature locked deck references valid pages
+   - all raid-only equipment IDs exist
+   - SQLite PRAGMA integrity_check == ok in temporary DB
+   - expected DB tables exist
+   - 100 randomized builds of each new boss contained no foreign/unknown zone IDs
+   - raid Rita does NOT regenerate from each ordinary finish_clash_state call
+
+4. Discord embed-limit audit
+   - V17-style tutorial description measured 5,065 characters and would exceed Discord's 4,096-description cap.
+   - V18 split result: 3,476 chars + 1,821 chars: PASS.
+   - Interactive inventory pages remain below the 4,096-character description cap in the synthetic full-inventory test.
+
+5. Three-S-rank raid balance simulation
+   Representative party:
+   - Ammy full Mythic set
+   - Agna full Mythic set
+   - Luvria full Mythic set
+   Simulations used the actual raid clash/damage/status/friendly-fire/River functions with 100 deterministic seeds per raid and a 45-round cap.
+
+   RITA / SILVER CHAIN
+   - Wins: 78 / 100
+   - Median winning round: 39
+   - Average living raiders on victories: 2.81
+   - Average boss HP remaining on failed runs: 71,423
+   Final tuning used for that test:
+   - 580,000 HP
+   - raid outgoing damage scale 0.86
+   - 1% max-HP regeneration once per raid round
+   - 15% E.G.O phase heal at <=50% HP
+
+   GRANHIER / AZURE DRAGON
+   - Wins: 51 / 100
+   - Median winning round: 35
+   - Average living raiders on victories: 1.82
+   - Average boss HP remaining on failed runs: 101,934
+   Final tuning used for that test:
+   - 570,000 HP
+   - raid outgoing damage scale 0.66
+   - River event / 30% enraged Azure mechanic enabled
+
+Interpretation
+--------------
+Rita is a difficult but consistent three-S-rank target for a well-built group; her E.G.O friendly-fire mechanic becomes more dangerous as the party grows. Granhier is intentionally less consistent for a three-S-rank party because killing River can turn the fight sharply, but the same representative trio still cleared roughly half the seeded runs.
+
+These are offline balance simulations, not live-server telemetry. Real clear rates will vary with player decks, traits, raid size and random page selection.

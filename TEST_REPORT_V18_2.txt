@@ -1,0 +1,45 @@
+V18.2 HOTFIX TEST REPORT
+========================
+
+Checks run in the build container:
+
+1. Python bytecode compilation: PASS
+   python -m py_compile curfew_bot.py
+
+2. Full AST parse: PASS
+
+3. Targeted invariant suite: 43/43 PASS
+   - Up... cost gate remains 20 self-Bleed and now consumes 20 on use.
+   - Rita passive clash scaling capped at +3 and slowed to one point per 12 Bleed.
+   - Rita passive damage scaling capped at +20%.
+   - Rush Forward's old runaway +10 clash/+100% scaling removed.
+   - A virtual Chained / Action Skipped action exists.
+   - And Over!'s grabbed raid target does not choose a page or spend Light.
+   - per-fighter card cooldown state exists and is checked during legal-page selection.
+   - Up 4 / Rush 5 / Concept of Nullification 5 / ALL HANDS ON DECK 6 cooldowns present.
+   - generic weapon-only finishers receive a cooldown when they are reusable.
+   - cooldowns begin on use and tick only after later completed actions.
+   - Bleed uses 2.0% rank-reference HP per stack.
+   - Burn uses 1.0% rank-reference HP per stack.
+   - both status damage paths bypass Guard Shield.
+   - S-rank Rita with 34 Bleed and 75% resistance resolves to 6,800 Bleed damage.
+   - Agna receives the additional every-second improved-Hana Hexagram cadence.
+   - 20-slot build_presets schema and save/load/delete/list command paths exist.
+   - preset loading validates ownership, card-copy limits and current page rank.
+   - raid damage/death ledgers and Raid Performance Report are present.
+   - !deck and !card expose cooldown information.
+   - no stale BURN_MAX_HP_PER_STACK / BLEED_MAX_HP_PER_STACK references remain.
+   - no duplicate explicit @bot.command names were introduced.
+
+4. Packaging audit: PASS
+   - Full inherited V18.1 art/media package retained.
+   - .env excluded.
+   - player_stats.sqlite3 excluded.
+   - __pycache__ excluded from final ZIP.
+
+LIMITATION
+----------
+The build environment does not have discord.py installed, so this report does not claim
+a live Discord connection test. The complete Python source compiles successfully, and
+the hotfix was audited against the actual V18.1 selection, card-use, status, raid,
+database and command paths.

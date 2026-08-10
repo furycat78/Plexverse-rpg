@@ -1,0 +1,21 @@
+V18.2.3 TEST REPORT
+===================
+15/15 targeted checks PASS
+
+PASS - Bleed coefficient 0.75%
+PASS - 34 S Bleed raw 10,200
+PASS - 34 S Bleed on Rita 2,550
+PASS - Status reference uses fighter normal base max HP
+PASS - Index build helper exists
+PASS - Proxy build helper exists
+PASS - Index unused-page priority
+PASS - Unlock I near-forced
+PASS - Unlock II near-forced
+PASS - Unlock III near-forced
+PASS - Proxy cycle stops after Blade Unlocked
+PASS - Index hand economy priority
+PASS - Blade unlock still requires six unique pages
+PASS - No duplicate explicit command names
+PASS - AST parse
+
+Bleed example: S-rank normal max HP 40,000 × 0.75% × 34 = 10,200 raw; Rita 75% Bleed resistance => 2,550.

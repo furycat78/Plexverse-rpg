@@ -1,0 +1,80 @@
+CURFEW BOT V18.2.4 — TEST REPORT
+================================
+
+SOURCE TESTED
+-------------
+curfew_bot.py in this package.
+
+1. PYTHON COMPILE
+-----------------
+PASS — python -m py_compile completed successfully.
+
+2. MODULE INITIALIZATION / CONSTANT ORDER
+-----------------------------------------
+PASS — imported the complete source under a local discord.py API stub.
+This catches module-level NameError/order failures such as the previous Granhier constant crash.
+No module-level NameError occurred.
+
+The test environment does not have discord.py installed, so this is NOT a live Discord connection test.
+
+3. STATUS FORMULA TESTS
+-----------------------
+PASS — S-rank, 20 Burn, no resistance: 6,000 damage.
+PASS — S-rank, 20 Bleed, no resistance: 6,000 damage.
+PASS — Burn and Bleed therefore use the same 0.75% rank-HP-per-stack baseline.
+PASS — Miris + Liu Hothead no longer stores a Burn tick multiplier (1.0).
+PASS — the same Miris setup still applied at least +3 bonus Burn stacks to a base 4-stack application (7 total in the deterministic check).
+
+4. LEGENDARY / YAN / IDENTITY TESTS
+-----------------------------------
+PASS — B-rank Discipline on an S-rank Boris Legendary setup received Legendary Rank Mastery:
+       clash 12 -> 14, page multiplier 2.10 -> 2.26 before the rest of the fighter multipliers.
+PASS — Distorted Yan's Will of the City receives the extra Yan weapon clash bonus.
+PASS — Distorted Yan Light/control page weapon multiplier exceeds the base weapon multiplier.
+PASS — Luvria staff without the Strongest Mage outfit does NOT activate status immunity.
+PASS — Strongest Mage outfit activates Luvria status nullification.
+PASS — full staff + outfit activates the enhanced Luvria engine.
+PASS — Granhier Liu improvement requires the Dragon Claw; outfit-only does not activate it.
+
+5. RAID INVARIANTS
+------------------
+PASS — Silver Chain/Rita raid HP remains exactly 580,000.
+PASS — Rita raid regeneration remains exactly 1% per raid round.
+PASS — Rita raid effective Burn intake remains equal to V18.2.3 despite the global 1.00% -> 0.75% base change.
+PASS — Granhier raid HP is 800,000.
+PASS — Roland raid HP is 1,250,000.
+PASS — four-person generic formation clash bonus decreased after one member died (6 -> 4 in the deterministic check).
+PASS — Silver Chain legacy formation path retained the old three-survivor result (+4 clash in the same setup).
+
+6. ROLAND PHASE TRANSITIONS
+---------------------------
+PASS — forced threshold test entered phase II below 75% HP.
+PASS — forced threshold test entered phase III below 50% HP and created 4 Soul Links.
+PASS — forced threshold test entered phase IV below 25% HP and created 4 Memory Remnants.
+PASS — every new raid-only Roland page referenced by the three later phase decks exists in CARDS_BY_ID.
+
+7. MULTI-TARGET RUNTIME TEST
+----------------------------
+PASS — Zena used one page against three S-rank test raiders.
+PASS — three individual player clashes resolved from that single boss action.
+PASS — each target advanced its action/card state without charging the boss page three times.
+
+8. RAID ENGINE SMOKE RUN
+------------------------
+Eight offline rounds were executed with four S-rank test raiders against each reworked/non-Rita raid definition.
+No exception occurred for:
+- Zena + Baral
+- Red Mist
+- Black Silence / Roland (all four phases were deliberately forced during this smoke run)
+- Purple Tear
+- Binah
+- Xiao
+- Granhier
+
+This smoke run validates execution paths and state transitions; it is NOT claimed as a final live-server win-rate benchmark.
+
+9. PACKAGE SAFETY
+-----------------
+PASS — package contains no .env.
+PASS — package contains no player_stats.sqlite3 or other persistent database.
+PASS — no database reset/migration is required specifically for V18.2.4.

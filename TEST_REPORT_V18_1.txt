@@ -1,0 +1,45 @@
+V18.1 HOTFIX TEST REPORT
+========================
+
+Checks run in the build container:
+
+1. Python bytecode compilation: PASS
+   python -m py_compile curfew_bot.py
+
+2. Full AST parse: PASS
+
+3. Targeted static invariants: PASS
+   - Rita has no RITA_LOCKED_DECK path.
+   - Rita weapon is absent from player_has_locked_deck().
+   - Rita Rusted Chain improvement set is exactly:
+       Want a Taste of this Chain?, Head-to-Head, Now Die.
+   - Up... requirement = 20 self-Bleed.
+   - Rush Forward requirement = 30 self-Bleed.
+   - Rita private self-Bleed cap = 40.
+   - Multislash costs 1 Light.
+   - Binding Chains exists.
+   - Will of the Prescript exists.
+   - Unlock III restores 1 Light and no longer sets Blade Unlocked.
+   - Locked Potential checks six unique pages.
+   - Castigation/Decapitation are illegal before Blade Unlocked.
+   - Castigation applies -12 opposing clash power.
+   - Esther Raging Torrent uses repeatable 4-page milestones.
+
+4. Rita deck-flow audit: PASS
+   - Player Rita uses the stored editable five-card deck.
+   - Raid Rita randomly chooses a coherent Bleed or Thumb archetype.
+   - Up... is not pre-seeded; it is generated at 20 self-Bleed.
+   - Rush Forward is not pre-seeded; it is generated at 30 self-Bleed.
+   - Over-cap Rita Bleed is not accidentally clamped downward by later normal Bleed applications.
+
+5. Index-flow audit: PASS
+   - Proxy exclusives do not clog the hand before Locked Potential.
+   - Proxy Singleton builds can seed Unlock I so six unique pages are achievable in the bot's five-slot deck model.
+   - Binding Chains' next-clash penalty triggers on clash win rather than requiring a damaging hit.
+
+LIMITATION
+----------
+The container does not have discord.py installed, so this report does not claim a live
+Discord connection test. The source compiled successfully and the hotfix was audited
+against the actual V18 code paths used for card selection, deck locking, on-use,
+on-clash-win and on-hit resolution.

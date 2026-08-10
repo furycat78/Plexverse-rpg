@@ -1,0 +1,45 @@
+CURFEW BOT V20 TEST REPORT
+==========================
+
+STATIC / STARTUP
+- Python py_compile: PASS
+- Full module import with local Discord API stub: PASS
+- Duplicate CombatCard IDs: 0
+- Duplicate Weapon IDs: 0
+- Duplicate Outfit IDs: 0
+- Duplicate trait names: 0
+- Nikolai normal-roll eligibility: PASS (not in raid-only weapon/outfit exclusions)
+
+RUNTIME INVARIANTS
+- 52/52 targeted V20 checks: PASS
+- W Corp / Cane / R Corp / Nikolai rarity and rank hierarchy: PASS
+- All six PvE NPCs build successfully with valid gear and five valid cards: PASS
+- Status decay: PASS (20->13, 5->3, 2->1 with the slower divisor)
+- Fairy end-of-turn decay by 1: PASS
+- Come, Let's Dance! stores six rounds and remains visible to ammo AI: PASS
+- Banked ammunition is consumed by the next ranged attack: PASS
+- Banked attack amplification: PASS
+- Banked Burn/Fragile 1.5x payload: PASS
+- Rexiniu second Rhino Mark -> Shin/Mang + Ballistic: PASS
+- Ballistic Dragging Force receives burst modifiers: PASS
+- Rose reserves Charge for Rip Space: PASS
+- Nikolai reserves Charge for Disposal: PASS
+- Nemo lethal save: PASS
+- Signature cooldown checks: PASS
+- Serum W long cooldown: PASS
+
+COMBAT STRESS
+- 56 ordered Charge-identity bouts: PASS without combat-engine exception.
+- Signatures observed in actual AI use included:
+  Rip Space
+  Energy Beam
+  Devastating Thrash
+  Uncanny Strike
+  Feral Knives
+  Ground Crash
+  Mind Crush
+  Disposal
+
+LIMITATION
+- discord.py is not installed in the execution environment used for offline testing, so Discord-facing import tests used a local API stub.
+- No live Discord server was contacted and no live economy/database was mutated.

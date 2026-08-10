@@ -1,0 +1,30 @@
+V15 OFFLINE TEST REPORT
+=======================
+
+Compilation: PASS
+AST/card registry audit: PASS
+- 189 CombatCard IDs
+- 0 duplicate card IDs
+- 0 missing literal locked-deck card references
+- Black Silence locked arsenal length = 9
+- Mook Workshop registered = yes
+- Mook Workshop art present = yes
+
+Focused behaviour tests: PASS
+- S-rank Heavy Roll pages never rolled below 15 on the d20 sample.
+- Furioso generated after all 9 Black Silence pages and was immediately selected when affordable.
+- Purple Tear stance switch restored Light, rebuilt the deck, injected Mirage Storm into hand, and selected it when affordable.
+- Red Mist generated Manifest E.G.O, selected it, unlocked Great Split: Horizontal directly into hand, and selected Horizontal.
+- Xiao generated Manifest E.G.O, selected it, transformed the deck, injected Raging Storm: Love, and selected it.
+- Binah selected Degraded Pillar as the priority payoff in a fully affordable locked hand.
+
+Smoke tournament: PASS
+- 5 locked builds: Red Mist, Purple Tear, Binah, Xiao, Black Silence
+- all ordered pairings
+- 30 matches per ordered pairing
+- 600 total matches
+- up to 60 clashes per match
+- 0 combat-engine exceptions
+- required signature pages were all observed in real resolve_clash loops
+- every Black Silence arsenal page including Mook was observed
+- Catch Breath uses from Light starvation for these five builds: 0

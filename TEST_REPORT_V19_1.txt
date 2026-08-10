@@ -1,0 +1,66 @@
+CURFEW BOT V19.1 — OFFLINE TEST REPORT
+======================================
+
+IMPORTANT
+---------
+These are local/offline engine tests. The bot was NOT connected to the live Discord server.
+Discord-facing import tests use a small local API stub so the complete Python module can be imported and its data/mechanics exercised without a bot token.
+
+COMPILE / IMPORT
+----------------
+PASS — python -m py_compile curfew_bot.py
+PASS — complete module import under local Discord stub
+
+IMPORT INVARIANTS
+-----------------
+PASS — Distorted Kaysey phase-II base HP = 2,500,000
+PASS — Focus Fire = A rank, not weapon-only
+PASS — Suppressing Shot = A rank, not weapon-only
+PASS — Summary Judgment = Kalo weapon-only signature
+PASS — Devastation Gunblade signature = Dragging Force
+PASS — Kaysey White Towel Light bonuses = +6 max / +4 starting / +2 regeneration
+PASS — Distorted Kaysey encounter weapon/outfit excluded from roll pools
+PASS — Baral baseline = 1.45x / +6
+PASS — Red Mist baseline = 1.51x / +8
+
+RUNTIME MECHANIC TESTS
+----------------------
+PASS — ammunition payload applies 2 Fragile + 3 Burn to multiple targets of the same ranged action
+PASS — spent ammunition payload remains alive during the action and is cleared at clash finish
+PASS — Kaysey at 30 Elegance forcibly selects Maestro even from 0 Light; required Light is supplied before payment
+PASS — normal Fragile test: 4 stacks increase damage then decay to 2
+PASS — raid Fragile path executes the same decay before the winning page's newly-inflicted Fragile is added
+PASS — Rèxīniú weapon name/signature and Dragging Force exclusivity
+PASS — Kalo universal/exclusive page placement
+
+KAYSEY PHASE TEST
+-----------------
+PASS — lethal/secondary damage cannot push Distorted Kaysey below 10 HP during Phase I
+PASS — reaching 10 HP sets the phase-transition flag
+PASS — allied Desperate Kaysey remains in Desperate form even after 20 support actions
+PASS — Phase-II definition is 2,500,000 base HP
+PASS — phase-II artwork is a valid PNG (1448x1086)
+PASS — both supplied theme files are valid MP3 files and are present in raid_theme/
+
+KAYSEY LIGHT / CRESCENDO STRESS TEST
+------------------------------------
+30-clash offline loop:
+PASS — Catch Breath/rest actions: 0
+PASS — Maestro uses: 1
+PASS — Kaysey reached the 30-Elegance Crescendo condition and transformed without Light starvation
+
+FINAL COVERAGE CHECK
+--------------------
+PASS — all 9 currently-tagged ranged pages have explicit ammunition costs >= 1
+PASS — ALL HANDS ON DECK ammunition cost = 6
+PASS — Focus Fire ammunition cost = 4
+PASS — Summary Judgment ammunition cost = 5
+PASS — 14 offensive Kaysey normal/desperate special pages carry ordinary anti-Dodge
+PASS — Kaysey raid uses real White Towel/Perfect Body as loot while both Distorted encounter items remain non-rollable
+PASS — Fragile 10%-per-stack + half-decay formula exists in both normal and raid hit paths
+PASS — !commands exposes trade + presets + raid, and !raid summon help includes kaysey
+PASS — Baral nerf / Red Mist buff data loaded successfully
+
+RESULT
+------
+ALL V19.1 targeted checks passed after the final patch.

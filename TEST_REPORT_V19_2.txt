@@ -1,0 +1,42 @@
+V19.2 TEST REPORT
+=================
+
+Compilation
+-----------
+PASS: python -m py_compile curfew_bot.py
+
+Full module import
+------------------
+PASS: Entire module imported under a local discord.py API stub.
+This catches top-level NameError/order errors without connecting to Discord.
+
+Targeted runtime checks
+-----------------------
+PASS: Raid boss with next_clash_bonus=-37, temporary_clash_bonus=-29 and 9 turns of
+      dice lock still produced a positive legal roll; all negative suppression cleared.
+PASS: Boss suppression sanitizer removes crowd-stacked raid control.
+PASS: Burn, Bleed, Fragile and Fairy generic status routes execute.
+PASS: Fragile 4 increased a deterministic hit from 1,612 to 2,257 (~1.40x after
+      rounding) and decayed from 4 -> 2.
+PASS: 8 Burn dealt status damage through a huge Shield and decayed 8 -> 4.
+PASS: 8 Bleed dealt status damage through a huge Shield and decayed 8 -> 4.
+PASS: Generic Fairy now lands; Kaysey Envy applied Fairy + Bleed + Fragile together.
+PASS: Kaysey desperate sequence generated 30/25/20/15/10/5/0 in the requested order.
+PASS: Desperate Mook Workshop repeat logic did not consume actions or Desperation again.
+PASS: Support Kaysey selected both Captured Moment — Desperate and Mook Workshop —
+      Desperate during an AI cycling test instead of being trapped on Take Oath.
+PASS: Envy finale exits player Desperate form only after the clash lifecycle resolves.
+PASS: A completed player Desperate page immediately consumed exactly 5 Desperation.
+PASS: Rèxīniú's second Rhino Mark awakens both Shin and Mang.
+PASS: Shin/Mang works without the coat and is stronger with the matching coat.
+PASS: Trisereum Cocktail clash modifier = +9.
+PASS: Serum W cooldown override = 5 actions.
+PASS: Mirage Storm = +20 clash / 2.95x; Purple Tear weapon clash = +8.
+PASS: High-rarity passive registry audit found no empty Legendary/Mythic passive names
+      or descriptions after corrections.
+
+Important limitation
+--------------------
+These are offline engine/invariant tests. The bot was NOT connected to the live Discord
+server and this report is not live raid win-rate telemetry. The raid-roll bug was tested
+at the state/roll layer that caused the -30/-40 suppression problem.

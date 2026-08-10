@@ -1,0 +1,25 @@
+CURFEW BOT V20.1 — STATIC TEST REPORT
+=====================================
+
+Checks performed before packaging:
+
+[PASS] Python syntax compilation: python -m py_compile curfew_bot.py
+[PASS] AST parse of the complete source.
+[PASS] PvE referential integrity: all 11 PvE specs resolve to existing weapon IDs, outfit IDs and card IDs.
+[PASS] Hidden training cards exist in CARDS_BY_ID but are not added to the normal COMBAT_CARDS/common page browser pool.
+[PASS] DEV-only Amanmiya weapon/outfit are excluded from normal and Unique Ticket gear roll pools.
+[PASS] All Legendary/Mythic weapon signatures resolve to an existing CombatCard definition.
+[PASS] Legendary/Mythic signature cooldown fallback is active (Legendary 3 / Mythic 4 completed actions) with explicit identity overrides.
+[PASS] Disposal cooldown = 5 and Guard penetration = 35 percentage points.
+[PASS] Rèxīniú Dragging Force cooldown = 4; Come, Let's Dance! cooldown = 3.
+[PASS] R Corp Charge capacity constant = 30; mastered W/Cane Legendary Charge capacity = 20.
+[PASS] Repeat PvE XP map = S500/A250/B100/C50/D25/E10.
+[PASS] Rita thresholds = Up 18 / Rush Forward 24.
+[PASS] Grey Mediocracy max Light = 40; Mang thresholds = 15/22/30.
+[PASS] Power Lock pair resolution implemented for normal clashes and raid clash pairs.
+[PASS] Hard raid boss +3 Power/floor-7 rules compiled; Power Lock strips the +3 Power.
+[PASS] Ranged-page immunity path implemented in normal and raid hit resolution for Blue Reverberation and Ammy identities.
+[PASS] Supplied Amanmiya art validated as 2048x2048 and copied under the filenames used by the hidden training cards.
+
+Important runtime note:
+The build environment used for this edit does not have discord.py installed, so a live Discord login/integration test was not executed here. The source was syntax-compiled and statically cross-checked; deploy to your normal bot environment with its existing discord.py/.env dependencies.

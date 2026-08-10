@@ -1,0 +1,60 @@
+V16 OFFLINE TEST REPORT
+=======================
+
+Environment
+-----------
+- Python source compiled successfully with py_compile.
+- discord.py is not installed in this isolated build container and network package install
+  is unavailable, so runtime combat tests used a small stub for Discord classes/decorators.
+- No live Discord API/server was contacted.
+
+Mechanic invariant checks
+-------------------------
+PASS - Agna True Block at 30 Hexagrams reduced a forced 10,000 incoming true/status-style
+       damage test to exactly 7,000 damage (30% hard cap).
+PASS - Hollow Point generated at 30 Hexagrams, received selection priority and reset the
+       Hexagram counter on use.
+PASS - Luvria converted Burn, Bleed, Fragile and Fairy attempts to 0 applied stacks while
+       building Concepts/Shield.
+PASS - Luvria converted negative clash/damage-penalty state into Concepts/Shield.
+PASS - Red Mist raid did not auto-manifest by action count; explicit 55% raid phase logic
+       owns the E.G.O transition.
+PASS - Xiao raid did not auto-manifest by action count; explicit 55% raid phase logic owns
+       the Iron Lotus transition.
+PASS - Zena Shockwave was forced as the requested mass signature and resolved against
+       multiple independent raiders.
+PASS - raid-only weapon/outfit IDs are removed from normal roll pools.
+PASS - all six raid definitions have configured intro art.
+PASS - Black Silence locked deck contains all nine required arsenal pages.
+PASS - Agna is NOT in the raid-only roll exclusion set; she remains a rollable Mythic.
+
+Normal-combat regression smoke
+------------------------------
+PASS - 80 randomized S-rank identity matchups (Agna, Luvria, Hana, Purple Tear) were run
+       through the ordinary choose-page / resolve-clash lifecycle for 2,374 total clashes
+       without a combat-engine exception.
+
+Raid balance smoke
+------------------
+Representative optimized groups were simulated for 12 seeded runs per raid/team size.
+This is a tuning harness, not a guarantee for every real player build.
+
+Raid                 3 strong S-ranks     8 strong A-ranks
+----------------------------------------------------------
+Zena + Baral          12 / 12 clears       9 / 12 clears
+Red Mist              12 / 12 clears      10 / 12 clears
+Black Silence         12 / 12 clears       8 / 12 clears
+Purple Tear           12 / 12 clears       8 / 12 clears
+Binah                 12 / 12 clears       9 / 12 clears
+Xiao                  12 / 12 clears       9 / 12 clears
+
+This places the current HP/45-round damage check around the requested target: three strong
+S ranks are a reliable strike team, while eight strong A ranks can clear but do not have a
+guaranteed win. Real results will vary by traits, decks, Light economy and player deaths.
+
+Packaging checks
+----------------
+PASS - V16 ZIP intentionally excludes .env.
+PASS - V16 ZIP intentionally excludes player_stats.sqlite3.
+PASS - raid intro art and all newly supplied Agna/Luvria/Zena/Baral card art are included.
+PASS - existing health/backstreets/Serum W media are included for convenient drop-in update.

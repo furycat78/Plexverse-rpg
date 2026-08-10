@@ -1,0 +1,34 @@
+V20 PASSIVE / IDENTITY AUDIT
+============================
+
+NEW CHARGE PASSIVES / TRAITS
+- WARP Battery Technician: Charge-generation support for W Corp-style builds.
+- Cane Contract Engineer: improves Cane charge conversion / defensive utility.
+- Triple-R Veteran: R Corp Charge threshold combat support.
+- R Corp Tactical Relay: raid/team utility tied to Charge thresholds.
+
+IDENTITY HOOKS VERIFIED
+- Rose: Charge reservation toward Rip Space.
+- Sen: high-Charge clash support.
+- Lesti: dodge-oriented Charge gain.
+- Nemo: Emergency Resuscitation Protocol is functional once per battle and consumes Charge.
+- Martina: successful Charge-page clashes help cycle Charge.
+- Bada: Charge can be converted into defensive value instead of every page being another damage spender.
+- Myo: high-Charge critical/ranged pressure.
+- Rudolph: high-Charge clash-loss compensation / next-hit setup.
+- Maxim: high-Charge Ground Crash reserve logic.
+- Nikolai: Commander-style Charge threshold support, Disposal reserve logic, and Mythic identity support.
+- Rexiniu: Rhino Mark -> Ballistic progression, Shin/Mang awakening, ammo-bank interaction.
+
+AI RESOURCE AUDIT
+- W/Cane and R Corp use separate Charge caps.
+- Generators are prioritized when Charge is low.
+- Signature reserve thresholds prevent minor spenders from consuming Charge needed by Rip Space / Feral Knives / Ground Crash / Mind Crush / Disposal.
+- Energy Conversion is favored when Light is low.
+- Leap/draw utility is favored when hand size is low.
+- Come, Let's Dance! banked ammunition counts as loaded ammunition for AI decisions.
+
+COOLDOWN AUDIT
+- High-impact Charge signatures have explicit cooldowns.
+- Reusable non-signature high-impact pages receive shorter cooldowns appropriate to their deck.
+- Serum W retains its intentionally long cooldown.
