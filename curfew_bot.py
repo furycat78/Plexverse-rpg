@@ -12,1875 +12,278 @@ from typing import Dict, List, Optional, Set, Tuple
 
 import discord
 from discord.ext import commands
-from dotenv import load_dotenv
 
-load_dotenv()
-
-PREFIX = "!"
-MUTED_ROLE_ID = 1491440030743269497
-DASCAT_USER_ID = 442009903809429515
-
-CURFEW_WARNING_SECONDS = 30
-CURFEW_MUTE_SECONDS = 30
-CURFEW_DEATH_CHANCE = 0.10
-HEALTH_DEFEAT_MUTE_SECONDS = 5 * 60
-MESSAGE_HEAL_MIN_PERCENT = 0.01
-MESSAGE_HEAL_MAX_PERCENT = 0.02
-
-BATTLE_CHALLENGE_TIMEOUT = 60
-BATTLE_MAX_CLASHES = 60
-BATTLE_MESSAGE_DELAY = 0.85
-BATTLE_CLEANUP_DELAY = 60
-MAX_LIGHT = 4  # Legacy fallback; battles use the rank-scaled values below.
-STARTING_LIGHT = 3
-RANK_MAX_LIGHT = {"E": 4, "D": 5, "C": 6, "B": 7, "A": 8, "S": 10}
-RANK_STARTING_LIGHT = {"E": 3, "D": 4, "C": 4, "B": 5, "A": 6, "S": 7}
-RANK_LIGHT_REGEN = {"E": 1, "D": 1, "C": 1, "B": 2, "A": 2, "S": 3}
-RANK_WIN_LIGHT_INTERVAL = {"E": 3, "D": 3, "C": 2, "B": 2, "A": 2, "S": 2}
-RANK_WIN_LIGHT_BONUS = {"E": 1, "D": 1, "C": 1, "B": 1, "A": 1, "S": 2}
-DECK_SIZE = 5
-HAND_SIZE = 4
-MAX_CARD_COPIES = 3
-SPAR_REWARD_MIN = 1
-SPAR_REWARD_MAX = 2
-TRAIT_REROLL_COST = 1
-GEAR_ROLL_COST = 1
-MAX_MULTI_ROLL = 10
-UNIQUE_ROLL_MYTHIC_CHANCE = 0.20
-BATTLE_POOL_REWARD_MIN = 3
-BATTLE_POOL_REWARD_MAX = 5
-BATTLE_UNIQUE_TICKET_CHANCE = 0.10
-DEATHMATCH_POOL_REWARD_MIN = 5
-DEATHMATCH_POOL_REWARD_MAX = 8
-DEATHMATCH_UNIQUE_REWARD = 1
-
-# Local Arena XP mirrors the values intended for Juniper EXP. Discord application
-# commands are user interactions, so this bot cannot programmatically invoke another
-# bot's /exp slash command. We therefore keep an authoritative local ledger plus a
-# pending-sync queue that an administrator can apply to Juniper manually.
-SPAR_WINNER_XP = 200
-SPAR_LOSER_XP = 100
-SPAR_DRAW_XP = 150
-BATTLE_WINNER_XP = 500
-BATTLE_LOSER_XP = 250
-BATTLE_DRAW_XP = 375
-DEATHMATCH_XP_TRANSFER = 2_000
-# V20.1 Balance/PvE hotfix: identity cooldowns, Charge/Thumb impact, Grey Mediocracy, ranged immunity, repeat rewards and training dummy.
-# V19.2: raid boss roll protection + Kaysey Desperation/status/passive rebalance.
-# V18.2.4: Burn and Bleed use the same rank-scaled per-stack damage formula.
-# Specialised Burn builds stay strong by applying more stacks / stronger Burn pages,
-# not by multiplying the stored DoT tick after application.
-BURN_RANK_HP_PER_STACK = 0.0075
-BLEED_RANK_HP_PER_STACK = 0.0075
-MAX_STATUS_STACKS = 20
-STATUS_DECAY_DIVISOR = 1.50
-MAX_EXHAUSTED_PAGES = 20
-
-SERUM_W_DAMAGE_MIN = 12_000
-SERUM_W_DAMAGE_MAX = 17_500
-SERUM_W_HOP_COUNT = 5
-SERUM_W_MESSAGE_LIFETIME = 60
-SERUM_W_PREPARE_DELAY = 3.0
-SERUM_W_ROUTE_DELAY = 2.0
-SERUM_W_HOP_DELAY = 1.5
-SERUM_W_IMPACT_DELAY = 2.0
-
-BACKSTREETS_IMAGE_FILE = Path(__file__).with_name("night_in_the_backstreets.jpg")
-HEALTH_IMAGE_FILE = Path(__file__).with_name("health_heart.png")
-SERUM_W_PREPARE_FILE = Path(__file__).with_name("serum_w_prepare.gif")
-SERUM_W_TELEPORT_FILE = Path(__file__).with_name("serum_w_teleport.gif")
-SERUM_W_DEATH_FILE = Path(__file__).with_name("serum_w_death.gif")
-DATABASE_FILE = Path(__file__).with_name("player_stats.sqlite3")
-CARD_ART_DIRECTORY = Path(__file__).with_name("card_art")
-RAID_ART_DIRECTORY = Path(__file__).with_name("raid_art")
-RAID_THEME_DIRECTORY = Path(__file__).with_name("raid_theme")
-
-BACKSTREETS_IMAGE_FALLBACK_URL = (
-    "https://static.wikia.nocookie.net/library-of-ruina/images/2/2d/"
-    "CardNightintheBackstreetsArt.png/revision/latest?cb=20210614023517"
+from bot.config import (
+    BACKSTREETS_IMAGE_FALLBACK_URL,
+    BACKSTREETS_IMAGE_FILE,
+    BATTLE_CHALLENGE_TIMEOUT,
+    BATTLE_CLEANUP_DELAY,
+    BATTLE_DRAW_XP,
+    BATTLE_LOSER_XP,
+    BATTLE_MAX_CLASHES,
+    BATTLE_MESSAGE_DELAY,
+    BATTLE_POOL_REWARD_MAX,
+    BATTLE_POOL_REWARD_MIN,
+    BATTLE_UNIQUE_TICKET_CHANCE,
+    BATTLE_WINNER_XP,
+    BLEED_RANK_HP_PER_STACK,
+    BURN_RANK_HP_PER_STACK,
+    CARD_ART_DIRECTORY,
+    CHARGE_MAX_NORMAL,
+    CHARGE_MAX_TRIPLE_R,
+    CURFEW_DEATH_CHANCE,
+    CURFEW_MUTE_SECONDS,
+    CURFEW_WARNING_SECONDS,
+    DATABASE_FILE,
+    DASCAT_USER_ID,
+    DEATHMATCH_POOL_REWARD_MAX,
+    DEATHMATCH_POOL_REWARD_MIN,
+    DEATHMATCH_UNIQUE_REWARD,
+    DEATHMATCH_XP_TRANSFER,
+    DECK_SIZE,
+    GEAR_ROLL_COST,
+    GREY_MEDIOCRACY_BASE_FULL_LIGHT,
+    GREY_MEDIOCRACY_MAX_LIGHT,
+    HAND_SIZE,
+    HARD_RAID_CHANCE,
+    HARD_RAID_HP_MULTIPLIER,
+    HARD_RAID_REWARD_MULTIPLIER,
+    HEALTH_DEFEAT_MUTE_SECONDS,
+    HEALTH_IMAGE_FILE,
+    KAYSEY_DISTORTED_PHASE_ONE_HP,
+    KAYSEY_DISTORTED_PHASE_TWO_HP,
+    KAYSEY_SUPPORT_HP,
+    MAX_BUILD_PRESETS,
+    MAX_BULLET_ROUNDS,
+    MAX_CARD_COPIES,
+    MAX_EXHAUSTED_PAGES,
+    MAX_LIGHT,
+    MAX_MULTI_ROLL,
+    MAX_STATUS_STACKS,
+    MESSAGE_HEAL_MAX_PERCENT,
+    MESSAGE_HEAL_MIN_PERCENT,
+    MUTED_ROLE_ID,
+    PREFIX,
+    PURPLE_STANCE_SWAP_INTERVAL,
+    RAID_ANNOUNCEMENT_CHANNEL_ID,
+    RAID_ART_DIRECTORY,
+    RAID_BOSS_DOT_DAMAGE_MULTIPLIER,
+    RAID_BOSS_STATUS_STACK_MULTIPLIER,
+    RAID_JOIN_SECONDS,
+    RAID_LOOT_CHANCE,
+    RAID_LOSS_DEAD_POOL_TICKETS,
+    RAID_LOSS_DEAD_UNIQUE_TICKETS,
+    RAID_LOSS_SURVIVE_POOL_TICKETS,
+    RAID_LOSS_SURVIVE_UNIQUE_TICKETS,
+    RAID_MAX_ROUNDS,
+    RAID_PING_ROLE_ID,
+    RAID_POOL_TICKET_MAX,
+    RAID_POOL_TICKET_MIN,
+    RAID_RANDOM_MAX_SECONDS,
+    RAID_RANDOM_MIN_SECONDS,
+    RAID_THEME_DIRECTORY,
+    RAID_UNIQUE_TICKETS,
+    RAID_XP_LOSS_DEAD,
+    RAID_XP_LOSS_SURVIVE,
+    RAID_XP_WIN_DEAD,
+    RAID_XP_WIN_SURVIVE,
+    RED_MIST_MANIFEST_CLASH,
+    RIVER_APPEAR_CHANCE,
+    RIVER_MAX_HP,
+    SERUM_W_DAMAGE_MAX,
+    SERUM_W_DAMAGE_MIN,
+    SERUM_W_DEATH_FILE,
+    SERUM_W_HOP_COUNT,
+    SERUM_W_HOP_DELAY,
+    SERUM_W_IMPACT_DELAY,
+    SERUM_W_MESSAGE_LIFETIME,
+    SERUM_W_PREPARE_DELAY,
+    SERUM_W_PREPARE_FILE,
+    SERUM_W_ROUTE_DELAY,
+    SERUM_W_TELEPORT_FILE,
+    SHIELD_DECAY_PERCENT_PER_CLASH,
+    SHIELD_REFERENCE_CAP_PERCENT,
+    SPAR_DRAW_XP,
+    SPAR_LOSER_XP,
+    SPAR_REWARD_MAX,
+    SPAR_REWARD_MIN,
+    SPAR_WINNER_XP,
+    STARTING_LIGHT,
+    STATUS_DECAY_DIVISOR,
+    TRAIT_REROLL_COST,
+    UNIQUE_ROLL_MYTHIC_CHANCE,
+    XIAO_MANIFEST_CLASH,
 )
-
-# V19 UPDATE: Kaysey/Desperate Kaysey raid, global Thumb ammunition, Rèxīniú, hard raids, impact-scaled rewards, trading, Xiao unlock, status-halving and raid-S rebalance.
-# Keeps the V14 card-zone lifecycle, V15 arsenal fixes, V16 raid framework and V17 balance pass; Rita is no longer deck-locked and Index pages follow their source-game identities much more closely.
-# as raid-exclusive identities, repairs battle gear display, paginates large inventories,
-# and audits raid signature/deck handling without replacing persistent player data.
-#
-# Damage remains decoupled from maximum HP. V12 trims the V11 durability increase from
-# 3.0x to 2.5x and, more importantly, makes Shields scale from the original rank
-# durability reference rather than the enlarged persistent HP pool. This prevents
-# percentage Shield loops from accidentally becoming several full attacks of free HP.
-RANK_DAMAGE_REFERENCE_HP = {
-    "E": 100,
-    "D": 275,
-    "C": 760,
-    "B": 2_100,
-    "A": 5_800,
-    "S": 16_000,
-}
-RANK_MAX_HP = {
-    "E": 250,
-    "D": 690,
-    "C": 1_900,
-    "B": 5_250,
-    "A": 14_500,
-    "S": 40_000,
-}
-
-# Shields use the old durability curve as their reference instead of current max HP.
-# At V12 HP values, a fully capped Shield is only about 8% of real battle HP.
-SHIELD_REFERENCE_CAP_PERCENT = 0.20
-SHIELD_DECAY_PERCENT_PER_CLASH = 0.20
-
-# Ultimate pages roll from a higher floor on the d20. Strong gear can be equipped by
-# lower ranks, but a true S-rank user still pilots it more reliably.
-ULTIMATE_ROLL_FLOOR = {"E": 6, "D": 7, "C": 8, "B": 9, "A": 10, "S": 12}
-# V18.1 hotfix corrects Rita's Rusted Chain pages/thresholds and rebuilds Singleton/Index mechanics (Multislash, Unlock, Binding Chains, Will of the Prescript, Locked Potential, Decapitation and Castigation).
-# V15 heavy-roll pages represent unusually large single dice / signature execution blows.
-# They still roll a d20, but cannot roll from the weak end of the die. This is separate
-# from the card's explicit clash_bonus, which remains the main translation of canon dice.
-HEAVY_ROLL_FLOOR = {"E": 8, "D": 9, "C": 10, "B": 11, "A": 13, "S": 15}
-RANK_ORDER = ("E", "D", "C", "B", "A", "S")
-
-# Weighted automatic page selection. Cheap/setup pages have more baseline weight,
-# while expensive finishers need their tactical conditions to become attractive.
-# Duplicate cards in the five-slot deck still naturally increase draw frequency.
-CARD_COST_SELECTION_WEIGHTS = {
-    0: 1.35, 1: 1.25, 2: 1.12, 3: 1.00, 4: 0.88,
-    5: 0.76, 6: 0.64, 7: 0.54, 8: 0.44, 9: 0.36, 10: 0.30,
-}
-
-AMMY_WEAPON_ID = "ammy_golden_lining"
-AMMY_OUTFIT_ID = "ammy_sheut_attire"
-AMMY_STANCE_CARD_ID = "ammy_stance"
-AMMY_IMPROVED_CARD_IDS = frozenset({
-    "moulinet", "fleche", "sand_split", "fursiyya", "jamadhar", "the_udjat"
-})
-AMMY_SEVEN_CARD_IDS = frozenset({"moulinet", "fleche"})
-AMMY_MAX_SHEUT_SPIRIT = 5
-AMMY_MAX_ANALYSIS = 10
-AMMY_SHEUT_EYE = "𓂀"
-
-# V13 character-build constants. Locked decks replace the five editable slots only
-# while their matching signature equipment is equipped; stored user decks remain intact.
-RED_MIST_WEAPON_ID = "mimicry"
-RED_MIST_OUTFIT_ID = "red_mist_coat"
-RED_MIST_LOCKED_DECK = ("upstanding_slash", "level_slash", "focus_spirit", "onrush", "spear")
-PURPLE_TEAR_WEAPON_ID = "purple_tear_odachi"
-PURPLE_TEAR_OFFENSIVE_DECK = ("duel", "great_serpent_impact", "strike_down", "venomous_fangs", "laceration")
-PURPLE_TEAR_DEFENSIVE_DECK = ("parry", "serpentine_barrier", "identify_weakpoint", "snake_prey", "serpent_sword_technique")
-BINAH_WEAPON_ID = "binah_pillar"
-BINAH_LOCKED_DECK = ("degraded_fairy", "degraded_chain", "degraded_pillar", "degraded_shockwave", "degradation_lock")
-XIAO_WEAPON_ID = "xiao_iron_lotus_blade"
-XIAO_BASE_DECK = ("burning_flash", "violent_flame", "fiery_waltz", "fervid_emotions", "fiery_dragon_slash")
-XIAO_EGO_DECK = ("tao_tie", "chi_wen", "jin_ni", "ya_zi", "pu_lao", "bi_xi", "bi_an", "fiery_dragon_slash")
-PURPLE_STANCE_SWAP_INTERVAL = 4
-RED_MIST_MANIFEST_CLASH = 5
-XIAO_MANIFEST_CLASH = 5
-HANA_TRIGRAMS = ("Geon", "Gon", "Gam", "Ri")
-
-# V16 identity builds. Agna is a non-Hana Hexagram tank who nevertheless masters and
-# improves Hana pages. Zena and Baral are raid-exclusive identity weapons/decks.
-AGNA_WEAPON_ID = "agna_omnimorph_hexagrams"
-AGNA_OUTFIT_ID = "agna_norweigian_etiquette"
-AGNA_HOLLOW_POINT_ID = "hollow_point"
-AGNA_MAX_HEXAGRAMS = 30
-AGNA_RETALIATION_THRESHOLD = 15
-AGNA_TRUE_ARMOUR_PER_HEXAGRAM = 0.01
-AGNA_TRUE_ARMOUR_CAP = 0.30
-AGNA_MAX_THORNS = 4
-AGNA_LOCKED_DECK = (
-    "brace_up", "forward_march", "confrontation", "godspeed",
-    "celestial_spear", "augury_kick", "divinatory_impact", "double_edged_rencounter",
+from bot.data import (
+    AGNA_HANA_CARD_IDS,
+    AGNA_HEXAGRAM_ICON,
+    AGNA_HOLLOW_POINT_ID,
+    AGNA_LOCKED_DECK,
+    AGNA_MAX_HEXAGRAMS,
+    AGNA_MAX_THORNS,
+    AGNA_OUTFIT_ID,
+    AGNA_RETALIATION_THRESHOLD,
+    AGNA_TRUE_ARMOUR_CAP,
+    AGNA_TRUE_ARMOUR_PER_HEXAGRAM,
+    AGNA_WEAPON_ID,
+    AMAMIYA_BITE_CARD,
+    AMAMIYA_BITE_CARD_ID,
+    AMAMIYA_DEV_OUTFIT_ID,
+    AMAMIYA_DEV_WEAPON_ID,
+    AMAMIYA_YOU_DIE_CARD,
+    AMAMIYA_YOU_DIE_CARD_ID,
+    AMMY_IMPROVED_CARD_IDS,
+    AMMY_MAX_ANALYSIS,
+    AMMY_MAX_SHEUT_SPIRIT,
+    AMMY_OUTFIT_ID,
+    AMMY_SEVEN_CARD_IDS,
+    AMMY_SHEUT_EYE,
+    AMMY_STANCE_CARD_ID,
+    AMMY_WEAPON_ID,
+    BARAL_LOCKED_DECK,
+    BARAL_OUTFIT_ID,
+    BARAL_WEAPON_ID,
+    BINAH_LOCKED_DECK,
+    BINAH_WEAPON_ID,
+    BLACK_SILENCE_FURIOSO_ID,
+    BLACK_SILENCE_LOCKED_DECK,
+    BLACK_SILENCE_OUTFIT_ID,
+    BLACK_SILENCE_REQUIRED_PAGES,
+    BLACK_SILENCE_WEAPON_ID,
+    CANE_OUTFIT_IDS,
+    CANE_WEAPON_IDS,
+    CARD_CHARGE_COSTS,
+    CARD_CHARGE_GAINS,
+    CARD_CHARGE_REQUIREMENTS,
+    CARD_COOLDOWN_OVERRIDES,
+    CARD_COST_SELECTION_WEIGHTS,
+    CARD_TAG_LABELS,
+    CARDS_BY_ID,
+    CARDS_BY_NORMALISED_NAME,
+    CHARGE_SIGNATURE_RESERVE,
+    COMBAT_CARDS,
+    CombatCard,
+    DEFAULT_E_DECK,
+    DEV_ONLY_OUTFIT_IDS,
+    DEV_ONLY_WEAPON_IDS,
+    FINN_GREY_DECK,
+    GEAR_RARITY_WEIGHTS,
+    GRANHIER_AZURE_FLAME_ID,
+    GRANHIER_DRAZKHLOR_ID,
+    GRANHIER_LIU_CARD_IDS,
+    GRANHIER_LOCKED_DECK,
+    GRANHIER_MAX_AZURE_FLAME,
+    GRANHIER_OUTFIT_ID,
+    GRANHIER_WEAPON_ID,
+    HANA_TRIGRAMS,
+    HEAVY_ROLL_FLOOR,
+    KAYSEY_DESPERATE_DECK,
+    KAYSEY_DESPERATE_STAGE_PAGE,
+    KAYSEY_DESPERATION_DECAY,
+    KAYSEY_DESPERATION_START,
+    KAYSEY_DISTORTED_CORE_DECK,
+    KAYSEY_DISTORTED_DECK,
+    KAYSEY_DISTORTED_OUTFIT_ID,
+    KAYSEY_DISTORTED_WEAPON_ID,
+    KAYSEY_ELEGANCE_MAX,
+    KAYSEY_MAESTRO_ID,
+    KAYSEY_NORMAL_DECK,
+    KAYSEY_OUTFIT_ID,
+    KAYSEY_RAID_DESPERATE_DECK,
+    KAYSEY_WEAPON_ID,
+    LUVRIA_HOPEFUL_TOMORROW_ID,
+    LUVRIA_OUTFIT_ID,
+    LUVRIA_WEAPON_ID,
+    NIKOLAI_OUTFIT_ID,
+    NIKOLAI_WEAPON_ID,
+    NON_ROLLABLE_OUTFIT_IDS,
+    NON_ROLLABLE_WEAPON_IDS,
+    OUTFITS,
+    OUTFITS_BY_ID,
+    OutfitItem,
+    PERSONALITY_TRAITS,
+    PURPLE_TEAR_DEFENSIVE_DECK,
+    PURPLE_TEAR_OFFENSIVE_DECK,
+    PURPLE_TEAR_WEAPON_ID,
+    PVE_ALIASES,
+    PVE_NPCS,
+    PVE_REPEAT_POOL_TICKETS,
+    PVE_REPEAT_XP,
+    PersonalityTrait,
+    PvENPCSpec,
+    R_CORP_OUTFIT_IDS,
+    R_CORP_WEAPON_IDS,
+    RAID_ALIASES,
+    RAID_BOSS_DAMAGE_MULTIPLIER,
+    RAID_DEFINITIONS,
+    RAID_ONLY_OUTFIT_IDS,
+    RAID_ONLY_WEAPON_IDS,
+    RAID_PLAYER_DAMAGE_MULTIPLIER,
+    RANK_CLASH_BONUS,
+    RANK_DAMAGE,
+    RANK_DAMAGE_REFERENCE_HP,
+    RANK_LIGHT_REGEN,
+    RANK_MAX_HP,
+    RANK_MAX_LIGHT,
+    RANK_ORDER,
+    RANK_STARTING_LIGHT,
+    RANK_WIN_LIGHT_BONUS,
+    RANK_WIN_LIGHT_INTERVAL,
+    RANGED_BULLET_COSTS,
+    RARITY_SORT_ORDER,
+    RED_MIST_LOCKED_DECK,
+    RED_MIST_OUTFIT_ID,
+    RED_MIST_WEAPON_ID,
+    REXINIU_CARD_IDS,
+    REXINIU_OUTFIT_ID,
+    REXINIU_WEAPON_ID,
+    RITA_AND_OVER_ID,
+    RITA_EGO_ID,
+    RITA_EGO_TRIGGER_CLASH,
+    RITA_IMPROVED_CARD_IDS,
+    RITA_JIKAN_CARD_IDS,
+    RITA_OUTFIT_ID,
+    RITA_RAID_BLEED_DECK,
+    RITA_RAID_REGEN_PERCENT,
+    RITA_RAID_THUMB_DECK,
+    RITA_RUSH_BLEED_REQUIREMENT,
+    RITA_RUSH_FORWARD_ID,
+    RITA_SELF_BLEED_CAP,
+    RITA_THUMB_CARD_IDS,
+    RITA_UP_BLEED_COST,
+    RITA_UP_BLEED_REQUIREMENT,
+    RITA_UP_ID,
+    RITA_WEAPON_ID,
+    ROLAND_FURIOSO_MASS_ID,
+    ROLAND_MEMORY_STATES,
+    ROLAND_PHASE2_DECK,
+    ROLAND_PHASE3_DECK,
+    ROLAND_PHASE4_DECK,
+    ROLAND_SCREAM_ID,
+    ROLAND_THORNY_TENTACLE_ID,
+    RaidBossSpec,
+    RaidDefinition,
+    SYSTEM_LOCKED_CARD,
+    SYSTEM_REST_CARD,
+    TRAITS_BY_NAME,
+    TRAITS_BY_TIER,
+    TRAIT_TIER_WEIGHTS,
+    ULTIMATE_ROLL_FLOOR,
+    W_CORP_OUTFIT_IDS,
+    W_CORP_WEAPON_IDS,
+    WEAPON_LIGHT_BONUSES,
+    WEAPONS,
+    WEAPONS_BY_ID,
+    WeaponItem,
+    XIAO_BASE_DECK,
+    XIAO_EGO_DECK,
+    XIAO_WEAPON_ID,
+    ZENA_LOCKED_DECK,
+    ZENA_OUTFIT_ID,
+    ZENA_WEAPON_ID,
+    choose_personality_trait,
+    weapon_light_bonuses,
 )
-AGNA_HANA_CARD_IDS = frozenset({
-    "brace_up", "forward_march", "confrontation", "godspeed", "celestial_spear",
-    "augury_kick", "divinatory_impact", "double_edged_rencounter", "impugnatio_ultima",
-    "true_trigram_formation", "geon_trigram", "gon_trigram", "gam_trigram", "ri_trigram",
-})
-AGNA_HEXAGRAM_ICON = "🔺"
-
-LUVRIA_WEAPON_ID = "luvrias_mage_staff"
-LUVRIA_OUTFIT_ID = "luvrias_strongest_mage"
-LUVRIA_HOPEFUL_TOMORROW_ID = "hopefull_tomorrow"
-
-ZENA_WEAPON_ID = "zena_arbiter_arsenal"
-ZENA_OUTFIT_ID = "zena_arbiter_attire"
-ZENA_LOCKED_DECK = ("zena_thin_line", "zena_line", "zena_thick_line", "zena_bird_cage", "zena_shockwave")
-BARAL_WEAPON_ID = "baral_claw_arm"
-BARAL_OUTFIT_ID = "baral_execution_suit"
-BARAL_LOCKED_DECK = (
-    "baral_consume", "baral_trail", "baral_serum_k", "baral_serum_r",
-    "baral_serum_w", "baral_trisereum_cocktail",
-)
-
-# V18 raid identities — Silver Chain Rita and Granhier. Their raid loot is slightly
-# above ordinary Mythic equipment, while the raid-only encounter rules carry the real
-# boss difficulty. Rita upgrades Rusted Chain/Thumb pages; Granhier upgrades B-rank Liu.
-RITA_WEAPON_ID = "rita_silver_chain"
-RITA_OUTFIT_ID = "rita_silver_chain_ego"
-RITA_UP_ID = "rita_up"
-RITA_AND_OVER_ID = "rita_and_over"
-RITA_RUSH_FORWARD_ID = "rita_rush_forward"
-RITA_EGO_ID = "rita_manifest_ego"
-# Rita never locks a player's editable deck. Her identity instead supports two coherent
-# archetypes: the three actual Rusted Chain/Jikan pages, or a Thumb ranged package.
-RITA_JIKAN_CARD_IDS = frozenset({
-    "want_a_taste_of_this_chain", "head_to_head", "now_die",
-})
-RITA_THUMB_CARD_IDS = frozenset({"le_regole", "reload", "bayonet_combat", "shock_round", "suppressing_shot", "focus_fire"})
-RITA_IMPROVED_CARD_IDS = frozenset((*RITA_JIKAN_CARD_IDS, *RITA_THUMB_CARD_IDS))
-RITA_RAID_BLEED_DECK = (
-    "want_a_taste_of_this_chain", "head_to_head", "now_die",
-    "want_a_taste_of_this_chain", "head_to_head",
-)
-RITA_RAID_THUMB_DECK = ("le_regole", "reload", "bayonet_combat", "shock_round", "focus_fire")
-RITA_UP_BLEED_REQUIREMENT = 18
-RITA_UP_BLEED_COST = 18
-RITA_RUSH_BLEED_REQUIREMENT = 24
-RITA_SELF_BLEED_CAP = 40
-RITA_EGO_TRIGGER_CLASH = 6
-RITA_RAID_REGEN_PERCENT = 0.01  # Raid Rita intentionally remains 1%/round; player full-set recovery is 1.5% per completed action.
-
-GRANHIER_WEAPON_ID = "granhier_dragon_claw"
-GRANHIER_OUTFIT_ID = "granhier_azure_dragon"
-GRANHIER_AZURE_FLAME_ID = "granhier_azure_flame"
-GRANHIER_DRAZKHLOR_ID = "granhier_drazkhlor"
-
-# V19 — Kaysey / Rèxīniú / Thumb ammunition / hard-raids.
-KAYSEY_WEAPON_ID = "kaysey_white_towel"
-KAYSEY_OUTFIT_ID = "kaysey_perfect_body"
-KAYSEY_DISTORTED_WEAPON_ID = "distorted_kaysey_memory_core"
-KAYSEY_DISTORTED_OUTFIT_ID = "distorted_kaysey_shell"
-KAYSEY_MAESTRO_ID = "kaysey_maestro"
-KAYSEY_ELEGANCE_MAX = 30
-KAYSEY_DESPERATION_START = 30
-KAYSEY_DESPERATION_DECAY = 5
-KAYSEY_NORMAL_DECK = ("kaysey_take_oath", "kaysey_solve_minor_crisis", "kaysey_captured_moment", "kaysey_mook_workshop", "kaysey_cut_off")
-KAYSEY_DESPERATE_DECK = ("kaysey_take_oath_desperate", "kaysey_solve_minor_crisis_desperate", "kaysey_captured_moment_desperate", "kaysey_mook_workshop_desperate", "kaysey_cut_off_desperate")
-KAYSEY_DISTORTED_DECK = ("kaysey_memory_locket", "kaysey_postpunk_memory", "kaysey_static_recollection", "kaysey_false_refrain", "kaysey_memory_feedback")
-KAYSEY_DISTORTED_CORE_DECK = ("kaysey_postpunk_memory", "kaysey_memory_collapse", "kaysey_static_recollection", "kaysey_false_refrain", "kaysey_memory_feedback")
-KAYSEY_RAID_DESPERATE_DECK = (*KAYSEY_DESPERATE_DECK, "kaysey_godflame", "kaysey_day_x_desperate")
-KAYSEY_DESPERATE_STAGE_PAGE = {30: "kaysey_take_oath_desperate", 25: "kaysey_solve_minor_crisis_desperate", 20: "kaysey_captured_moment_desperate", 15: "kaysey_mook_workshop_desperate", 10: "kaysey_cut_off_desperate", 5: "kaysey_godflame", 0: "kaysey_day_x_desperate"}
-
-REXINIU_WEAPON_ID = "rexiniu_rhino_cannonblade"
-REXINIU_OUTFIT_ID = "rexiniu_north_capo_coat"
-REXINIU_CARD_IDS = frozenset({"rexiniu_big_things", "rexiniu_dragging_force"})
-MAX_BULLET_ROUNDS = 12
-RANGED_BULLET_COSTS = {
-    "le_regole": 2, "shock_round": 2, "suppressing_shot": 2, "focus_fire": 4, "summary_judgment": 5, "all_hands_on_deck": 6,
-    "atelier_logic": 1, "rexiniu_dragging_force": 2,
-    # R Corp rabbit pages are ranged and therefore use the same physical ammunition layer.
-    "r_concentrated_fire": 2, "r_pinpoint_shot": 3,
-}
-
-# V20.1 Charge system. W Corp/Cane Office normally cap at 10; mastered Legendary S-rank identities reach 20; all Triple-R equipment stores 30.
-W_CORP_WEAPON_IDS = frozenset({"w_charge_blade", "rose_warp_blade", "sen_warp_spear", "lesti_warp_cleaver"})
-W_CORP_OUTFIT_IDS = frozenset({"w_cleanup_suit", "rose_warp_suit", "sen_warp_suit", "lesti_warp_suit"})
-CANE_WEAPON_IDS = frozenset({"nemo_cane_cannon", "martina_cane_spear", "bada_cane_gauntlets"})
-CANE_OUTFIT_IDS = frozenset({"nemo_cane_suit", "martina_cane_suit", "bada_cane_suit"})
-R_CORP_WEAPON_IDS = frozenset({"myo_rabbit_blades", "maxim_rhino_gauntlets", "rudolph_reindeer_blade", "nikolai_command_saber"})
-R_CORP_OUTFIT_IDS = frozenset({"myo_rabbit_suit", "maxim_rhino_suit", "rudolph_reindeer_suit", "nikolai_commander_suit"})
-NIKOLAI_WEAPON_ID = "nikolai_command_saber"
-NIKOLAI_OUTFIT_ID = "nikolai_commander_suit"
-CHARGE_MAX_NORMAL = 10
-CHARGE_MAX_TRIPLE_R = 30
-
-CARD_CHARGE_GAINS = {
-    "energy_cycle": 3, "rewind": 4, "dimensional_rift": 6, "overcharge": 10,
-    "energy_shield": 3, "absorb_impact": 6, "golden_opportunity": 5,
-    "r_quick_suppression": 5, "r_bulky_impact": 5, "r_graze_the_grass": 3, "r_concentration": 8,
-}
-CARD_CHARGE_COSTS = {
-    "ripple": 3, "leap": 3, "energy_conversion": 4, "ready_up": 2, "devastating_thrash": 4,
-    "uncanny_strike": 6, "energy_beam": 2,
-}
-CARD_CHARGE_REQUIREMENTS = {
-    "rip_space": 10, "r_feral_knives": 20, "r_mind_crush": 20, "r_ground_crash": 20, "r_disposal": 20,
-}
-CHARGE_SIGNATURE_RESERVE = {
-    "rose_warp_blade": ("rip_space", 10),
-    "nemo_cane_cannon": ("energy_beam", 0),
-    "martina_cane_spear": ("uncanny_strike", 0),
-    "bada_cane_gauntlets": ("devastating_thrash", 0),
-    "myo_rabbit_blades": ("r_feral_knives", 20),
-    "maxim_rhino_gauntlets": ("r_ground_crash", 20),
-    "rudolph_reindeer_blade": ("r_mind_crush", 20),
-    "nikolai_command_saber": ("r_disposal", 20),
-}
-HARD_RAID_CHANCE = 0.30
-HARD_RAID_HP_MULTIPLIER = 1.75
-HARD_RAID_REWARD_MULTIPLIER = 1.20
-
-FINN_GREY_DECK = ("preparation", "youre_too_slow", "struggle", "charge_and_cover", "rampage")
-GREY_MEDIOCRACY_BASE_FULL_LIGHT = 10
-GREY_MEDIOCRACY_MAX_LIGHT = 40
-PVE_REPEAT_XP = {"S": 500, "A": 250, "B": 100, "C": 50, "D": 25, "E": 10}
-PVE_REPEAT_POOL_TICKETS = {"S": 3, "A": 2, "B": 1, "C": 1, "D": 1, "E": 0}
-
-AMAMIYA_DEV_WEAPON_ID = "amanmiya_tenkohime_fox_fangs"
-AMAMIYA_DEV_OUTFIT_ID = "amanmiya_tenkohime_shrine_attire"
-AMAMIYA_BITE_CARD_ID = "amanmiya_bite"
-AMAMIYA_YOU_DIE_CARD_ID = "amanmiya_you_die"
-KAYSEY_DISTORTED_PHASE_ONE_HP = 1_250_000
-KAYSEY_DISTORTED_PHASE_TWO_HP = 2_500_000
-KAYSEY_SUPPORT_HP = 325_000
-
-MAX_BUILD_PRESETS = 20
-CARD_COOLDOWN_OVERRIDES = {
-    RITA_UP_ID: 4, RITA_RUSH_FORWARD_ID: 5,
-    "concept_of_nullification": 5, "all_hands_on_deck": 6, "mirage_storm": 5,
-    "great_split_vertical_red_mist": 4, "great_split_horizontal": 5,
-    "final_impromptu": 4, "bloodspreading": 4, "pitch_black_pulverizer": 4,
-    "true_trigram_formation": 4, "distorted_blade": 4, "boundary_of_death": 4,
-    "focus_fire": 3, "summary_judgment": 4, "discipline": 3, "tieshankao": 3, "disgorge_innards": 3,
-    "stiletto": 3, "flaming_dragon_fist": 4, "castigation": 4, "decapitation": 4,
-    "multi_party_compensation": 3, "degraded_pillar": 3, "zena_thick_line": 3,
-    "baral_serum_w": 5, GRANHIER_AZURE_FLAME_ID: 4, GRANHIER_DRAZKHLOR_ID: 3,
-    "rexiniu_come_lets_dance": 3, "rexiniu_dragging_force": 4,
-    "rip_space": 4, "overcharge": 3, "energy_beam": 4, "devastating_thrash": 3, "uncanny_strike": 3,
-    "r_quick_suppression": 2, "r_feral_knives": 5, "r_mind_crush": 5,
-    "r_ground_crash": 5, "r_disposal": 5, "r_pinpoint_shot": 3,
-    "furioso": 5, AGNA_HOLLOW_POINT_ID: 5, AMMY_STANCE_CARD_ID: 3,
-}
-GRANHIER_LOCKED_DECK = (
-    "gale_kick", "frontal_assault", "sturdy_defence", "emotional_turbulence", "fiery_waltz",
-)
-GRANHIER_LIU_CARD_IDS = frozenset({"gale_kick", "frontal_assault", "sturdy_defence", "emotional_turbulence"})
-GRANHIER_MAX_AZURE_FLAME = 30
-RIVER_MAX_HP = 1_500
-RIVER_APPEAR_CHANCE = 0.24
-
-RAID_ANNOUNCEMENT_CHANNEL_ID = 1535671714015609024
-RAID_PING_ROLE_ID = 1535671073625079858
-RAID_JOIN_SECONDS = 5 * 60
-RAID_RANDOM_MIN_SECONDS = 45 * 60
-RAID_RANDOM_MAX_SECONDS = 90 * 60
-RAID_MAX_ROUNDS = 60
-# Raids are action-economy encounters: eight A-ranks get far more turns than three S-ranks.
-# This contribution multiplier lets a compact S-rank strike team compete without making
-# ordinary 1v1 combat explode. It applies only when a non-boss damages a raid boss/player.
-RAID_PLAYER_DAMAGE_MULTIPLIER = {"E": 0.55, "D": 0.65, "C": 0.75, "B": 0.85, "A": 1.00, "S": 2.25}
-# Zena + Baral act twice per boss phase and carry percentage-status pressure on top of
-# direct hits. Their individual outgoing scalar is lower so the Head duo is a long
-# coordinated raid rather than two simultaneous one-shot bosses.
-RAID_BOSS_DAMAGE_MULTIPLIER = {"zena": 0.26, "baral": 0.27}
-RAID_POOL_TICKET_MIN = 25
-RAID_POOL_TICKET_MAX = 35
-RAID_UNIQUE_TICKETS = 5
-RAID_LOSS_DEAD_POOL_TICKETS = 4
-RAID_LOSS_DEAD_UNIQUE_TICKETS = 1
-RAID_LOSS_SURVIVE_POOL_TICKETS = 8
-RAID_LOSS_SURVIVE_UNIQUE_TICKETS = 2
-RAID_XP_LOSS_DEAD = 2_500
-RAID_XP_LOSS_SURVIVE = 5_000
-RAID_XP_WIN_DEAD = 5_000
-RAID_XP_WIN_SURVIVE = 10_000
-RAID_BOSS_STATUS_STACK_MULTIPLIER = 0.40
-RAID_BOSS_DOT_DAMAGE_MULTIPLIER = 0.20
-RAID_LOOT_CHANCE = 0.50
-
-
-# Black Silence is a special locked arsenal. V15 restores the complete nine-page
-# Workshop/Durandal rotation; Furioso appears only after all nine were used once.
-BLACK_SILENCE_WEAPON_ID = "durandal"  # legacy DB id kept so existing owners migrate cleanly
-BLACK_SILENCE_OUTFIT_ID = "black_silence_suit"
-BLACK_SILENCE_LOCKED_DECK = (
-    "allas_workshop", "zelkova_workshop", "wheels_industry", "crystal_atelier",
-    "atelier_logic", "ranga_workshop", "old_boys_workshop", "mook_workshop",
-    "black_silence_durandal",
-)
-BLACK_SILENCE_REQUIRED_PAGES = frozenset(BLACK_SILENCE_LOCKED_DECK)
-BLACK_SILENCE_FURIOSO_ID = "furioso"
-
-# V18.2.4 raid-only Black Silence phase decks. Player Roland keeps the normal nine-page
-# arsenal; these are encounter states used only by the Black Silence raid.
-ROLAND_PHASE2_DECK = ("roland_smoke_byproduct", "roland_gnaw", "roland_shredding_flesh", "roland_smoke_byproduct", "roland_gnaw")
-ROLAND_PHASE3_DECK = ("roland_unstable_bond", "roland_cooperation", "roland_black_waltz", "roland_white_waltz", "roland_cooperation")
-ROLAND_PHASE4_DECK = ("roland_memory_scars", "roland_memory_gaze", "roland_memory_curiosity", "roland_memory_kiss", "roland_memory_gaze")
-ROLAND_THORNY_TENTACLE_ID = "roland_thorny_tentacle"
-ROLAND_FURIOSO_MASS_ID = "roland_furioso_mass"
-ROLAND_SCREAM_ID = "roland_scream"
-ROLAND_MEMORY_STATES = ("Scars", "Blood", "Gaze", "Curiosity", "Kiss")
-
-# Extra Light capacity is part of the identity weapon, not the outfit. This keeps the
-# locked builds self-sufficient and makes !fixer display the same numbers combat uses.
-# Values are: (extra max Light, extra starting Light, extra Light regenerated per clash).
-WEAPON_LIGHT_BONUSES = {
-    "mikazuki_battleship": (6, 3, 1),
-    RED_MIST_WEAPON_ID: (4, 2, 1),
-    PURPLE_TEAR_WEAPON_ID: (5, 3, 1),
-    BINAH_WEAPON_ID: (4, 2, 1),
-    XIAO_WEAPON_ID: (5, 3, 1),
-    BLACK_SILENCE_WEAPON_ID: (5, 3, 1),
-    AGNA_WEAPON_ID: (3, 2, 0),
-    LUVRIA_WEAPON_ID: (4, 3, 0),
-    ZENA_WEAPON_ID: (5, 3, 1),
-    BARAL_WEAPON_ID: (5, 3, 1),
-    RITA_WEAPON_ID: (5, 3, 1),
-    GRANHIER_WEAPON_ID: (5, 3, 1),
-    KAYSEY_WEAPON_ID: (6, 4, 2),
-    NIKOLAI_WEAPON_ID: (2, 1, 0),
-}
-
-def weapon_light_bonuses(weapon_id: str) -> Tuple[int, int, int]:
-    return WEAPON_LIGHT_BONUSES.get(weapon_id, (0, 0, 0))
-
-@dataclass(frozen=True)
-class PersonalityTrait:
-    tier: str
-    name: str
-    description: str
-    passive_name: str
-    passive_description: str
-
-
-TRAIT_TIER_WEIGHTS = {
-    "Common": 55,
-    "Rare": 25,
-    "Very Rare": 12,
-    "Legendary": 6,
-    "Mythic": 2,
-}
-
-PERSONALITY_TRAITS = (
-    # Common — small, dependable build hooks.
-    PersonalityTrait(
-        "Common", "Chronic Overconfidence",
-        "Treats every terrible idea as a tactical opportunity.",
-        "Second Attempt",
-        "After losing a clash, gain +1 clash power on the next clash.",
-    ),
-    PersonalityTrait(
-        "Common", "Polite Menace",
-        "Says please before becoming someone else's problem.",
-        "Courtesy Strike",
-        "The first damaging hit deals 8% more damage. Afterwards, pages not repeated from the previous clash gain 3% damage.",
-    ),
-    PersonalityTrait(
-        "Common", "Professional Hater",
-        "Can identify a flaw in anything within three seconds.",
-        "Constructive Criticism",
-        "Deal 8% more damage while the opponent is above 75% HP.",
-    ),
-    PersonalityTrait(
-        "Common", "Weaponized Optimism",
-        "Believes things will work out, usually through violence.",
-        "It Will Be Fine",
-        "All self-healing is 20% stronger. In raids, every 4th round also restores 1 Light to the lowest-HP living ally.",
-    ),
-    PersonalityTrait(
-        "Common", "Backstreet Philosopher",
-        "Gives profound advice at the least appropriate moment.",
-        "Street Wisdom",
-        "Gain 5% Block above 75% HP. The first Block-page clash win restores 1 Light.",
-    ),
-    PersonalityTrait(
-        "Common", "Selective Cowardice",
-        "Fearless until the threat becomes personally inconvenient.",
-        "Tactical Retreat",
-        "Gain 10% Dodge below 35% HP. Successful Dodge also stores +10% damage for the next attack.",
-    ),
-    PersonalityTrait(
-        "Common", "Terminal Curiosity",
-        "Will press the button marked DO NOT PRESS.",
-        "Experimental Method",
-        "The first status hit applies +1 stack. Afterwards Burn/Bleed/Fragile pages gain a small auto-battle preference so status decks actually pursue their engine.",
-    ),
-    PersonalityTrait(
-        "Common", "Suspiciously Calm",
-        "Looks relaxed even while the building is collapsing.",
-        "Steady Nerves",
-        "Ignore the first Burn, Bleed, Fragile, or other negative status applied each battle.",
-    ),
-    PersonalityTrait(
-        "Common", "Disaster Magnet",
-        "Trouble does not find them; it schedules appointments.",
-        "Hazard Pay",
-        "Deal 10% more damage while below 50% HP.",
-    ),
-    PersonalityTrait(
-        "Common", "Deadpan Gremlin",
-        "Commits nonsense with a completely serious expression.",
-        "Untelegraphed Nonsense",
-        "Gain 4% critical-hit chance.",
-    ),
-    PersonalityTrait(
-        "Common", "Unreasonable Loyalty",
-        "Will follow a friend into danger while complaining loudly.",
-        "No One Gets Left",
-        "Whenever you gain Protection, also gain a 2% Guard Shield.",
-    ),
-    PersonalityTrait(
-        "Common", "Main Character Delusion",
-        "Interprets every setback as character development.",
-        "Character Arc",
-        "The first time you fall below 30% HP, your next attack gains 25% damage.",
-    ),
-    PersonalityTrait(
-        "Common", "Licensed Floor Inspector",
-        "Has extensive involuntary experience with the pavement.",
-        "Familiar Landing",
-        "Recoil and self-inflicted card damage are reduced by 50%. After losing a clash, gain 5% Block next clash; every second loss also restores 1 Light.",
-    ),
-    PersonalityTrait(
-        "Common", "Emotional Support Weapon",
-        "Feels noticeably calmer while holding something dangerous.",
-        "Comfort Grip",
-        "Your equipped weapon's damage modifier is 8% stronger and weapon-exclusive pages gain a small auto-battle preference.",
-    ),
-    PersonalityTrait(
-        "Common", "Golden Retriever with a Knife",
-        "Friendly, enthusiastic, and a mild public-safety concern.",
-        "Pack Energy",
-        "Healing pages restore an additional 3% max HP. In raids, every 4th round shares a 2% max-HP heal with the lowest-HP ally.",
-    ),
-    PersonalityTrait(
-        "Common", "Built Different (Incorrectly)",
-        "Functions mostly through confidence and questionable anatomy.",
-        "Structural Anomaly",
-        "The first direct hit each battle is reduced by 20%; later direct hits are reduced by 3%.",
-    ),
-    PersonalityTrait(
-        "Common", "Night Owl",
-        "Becomes more awake precisely when everyone should be indoors.",
-        "Backstreets Hours",
-        "After the 8th clash, gain 10% damage and 5% Dodge. During an active curfew, the bonus is active immediately.",
-    ),
-    PersonalityTrait(
-        "Common", "Unpaid Hana Intern",
-        "Judges everyone's rank despite receiving no salary.",
-        "Administrative Exposure",
-        "Start battles with +1 Light, and friendly spars award 1 additional Pool Ticket.",
-    ),
-    PersonalityTrait(
-        "Common", "Socially Armoured",
-        "Cannot be embarrassed because shame fails to penetrate.",
-        "Thick Skin",
-        "Incoming Burn, Bleed, and Fragile applications are reduced by 1 stack.",
-    ),
-    PersonalityTrait(
-        "Common", "Aggressively Helpful",
-        "Will solve your problem whether you consent or not.",
-        "Forceful Assistance",
-        "All HP recovery is 15% stronger.",
-    ),
-
-    # Rare — clear archetype engines.
-    PersonalityTrait(
-        "Rare", "Grade 9 Fixer on Probation",
-        "Technically employed, spiritually already fired.",
-        "Entry-Level Fundamentals",
-        "E- and D-rank cards gain +2 clash power and 8% damage; C-rank cards gain +1 clash power.",
-    ),
-    PersonalityTrait(
-        "Rare", "Workshop Warranty Void",
-        "Every augmentation works, but none of them are legally explainable.",
-        "Unsafe Overclock",
-        "Every fourth attack deals 25% more damage, but causes 3% max-HP recoil.",
-    ),
-    PersonalityTrait(
-        "Rare", "Seven Association Gossip",
-        "Knows the enemy's weakness and everyone they dated.",
-        "Information Leak",
-        "Gain +3 clash on the first clash. Fragile/control/Pierce pages are preferred and deal 8% more damage against a Fragile enemy.",
-    ),
-    PersonalityTrait(
-        "Rare", "Zwei Doorstop",
-        "Defence so dependable that people hang coats on it.",
-        "Hold the Line",
-        "Block cards gain 8% block and all Shield gained is increased by 20%.",
-    ),
-    PersonalityTrait(
-        "Rare", "K Corp Warranty",
-        "If damaged, simply insist it was covered by the policy.",
-        "Regeneration Clause",
-        "All HP recovery is 35% stronger.",
-    ),
-    PersonalityTrait(
-        "Rare", "WARP Frequent Flyer",
-        "Has arrived before leaving and regrets both experiences.",
-        "Spatial Lag",
-        "Gain 7% dodge. After a successful dodge, the next attack gains 20% damage.",
-    ),
-    PersonalityTrait(
-        "Rare", "R Corp Spare",
-        "Nobody remembers which batch this one came from.",
-        "Replaceable Asset",
-        "Once per battle, lethal damage instead leaves you at 15% HP.",
-    ),
-    PersonalityTrait(
-        "Rare", "Index Messenger",
-        "Delivers instructions with terrifying punctuality.",
-        "Prescribed Action",
-        "Singleton/Prescript pages are preferred by auto-battle. Every third page gains +2 clash and 10% damage; using a new page instead of repeating the last also gains +5% damage.",
-    ),
-    PersonalityTrait(
-        "Rare", "Thumb Bookkeeper",
-        "Can calculate interest while loading a firearm.",
-        "Balanced Accounts",
-        "Each discarded page stores +8% damage. Every third discard also restores 1 Light, making this a dedicated discard-engine trait.",
-    ),
-    PersonalityTrait(
-        "Rare", "Shi Association Overtime",
-        "Has not slept since the contract was signed.",
-        "Last Assignment",
-        "Below 50% HP, gain 15% damage and 10% dodge.",
-    ),
-    PersonalityTrait(
-        "Rare", "Liu Hothead",
-        "The argument was over before the fire started.",
-        "Rising Heat",
-        "Burn pages inflict 1 extra Burn. Against a burning target, Burn-page AI priority rises; stored Burn itself always uses the standard global tick formula.",
-    ),
-    PersonalityTrait(
-        "Rare", "T Corp Late Fee",
-        "Every second around them feels contractually expensive.",
-        "Borrowed Moment",
-        "Ignore the first Burn or Bleed damage tick each battle. Every fourth action also restores 1 Light and grants +1 clash next clash.",
-    ),
-
-    # Very Rare — powerful specialisations.
-    PersonalityTrait(
-        "Very Rare", "E.G.O. Tourist",
-        "Saw the manifestation, bought a shirt, learned nothing.",
-        "Borrowed Resolve",
-        "Below 50% HP, gain 10% damage and 8% block.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "Distortion in Denial",
-        "The horns are a fashion choice and the screaming is unrelated.",
-        "Not Happening",
-        "The first negative status is negated and converted into 15% damage for the next attack.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "Colour Candidate",
-        "Strong enough to be noticed and unlucky enough to be evaluated.",
-        "Chromatic Pressure",
-        "Gain +1 clash power and 5% critical-hit chance.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "Arbiter's Paperwork",
-        "Survived a form that was not meant to have survivors.",
-        "Administrative Immunity",
-        "Erase the first negative status applied each battle and store +20% damage for the next attack.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "Claw's Spare Syringe",
-        "Nobody knows what is inside; everyone agrees it is moving.",
-        "Serum Residue",
-        "Incoming direct damage is reduced by 7%.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "L Corp Survivor",
-        "Still hears the warning sirens in quiet rooms.",
-        "Containment Habit",
-        "Burn and Bleed damage received is reduced by 25%. When a status tick is taken, gain +5% Block for the next clash.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "Library Guest",
-        "Returned the book late and somehow returned at all.",
-        "Page Memory",
-        "If the opponent repeats the same card, gain +2 clash power against it.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "Prescript-Proof",
-        "The paper said die. They filed an appeal.",
-        "Interpretive Compliance",
-        "Ignore the first Fragile application, then gain +15% Block and +1 clash power next clash.",
-    ),
-
-    # Raid / team traits — these also form the basis for the future 2v2 support layer.
-    PersonalityTrait(
-        "Rare", "Emergency Quartermaster",
-        "Carries enough spare supplies to make logistics everyone's problem.",
-        "Shared Reserves",
-        "In raids, every 3rd round restores 1 Light to every living ally. Outside raids, start with +1 Light.",
-    ),
-    PersonalityTrait(
-        "Rare", "Zwei Formation Caller",
-        "Cannot see a group of people without arranging them into a defensive line.",
-        "Interlocking Guard",
-        "In raids, living allies gain +5% Block each round; every 4th round they also gain 1 Protection. The owner gains +5% Block in normal combat.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "Field Medic with Poor Boundaries",
-        "Treats 'I am fine' as a request for immediate medical intervention.",
-        "Triage Without Permission",
-        "At the end of each raid round, heal the lowest-HP living ally for 5% max HP. Healing received by the owner is 15% stronger.",
-    ),
-    PersonalityTrait(
-        "Very Rare", "Combat Relay",
-        "Turns individual momentum into a team-wide scheduling problem.",
-        "Pass It On",
-        "In raids, every 3rd round grants all living allies +1 clash and +10% damage for their next attack. In normal combat, every third different page gains +1 clash.",
-    ),
-    # Legendary — build-defining passives.
-    PersonalityTrait(
-        "Legendary", "The Black Silence",
-        "The room becomes quiet for all the wrong reasons.",
-        "Silent Arsenal",
-        "Different consecutive pages gain escalating damage. Black Silence workshop pages are strongly cycled; completing the arsenal makes Furioso the priority finisher.",
-    ),
-    PersonalityTrait(
-        "Legendary", "Blue Reverberation",
-        "Every disaster sounds better with an audience.",
-        "Resonant Tempo",
-        "Consecutive different cards grant +1 clash power per two cards, up to +2.",
-    ),
-    PersonalityTrait(
-        "Legendary", "The Purple Tear",
-        "Treats dimensions as suggestions rather than boundaries.",
-        "Stance Migration",
-        "Offensive cards gain 12% damage, Block cards gain 8% block, and Evade cards gain 7% dodge.",
-    ),
-    PersonalityTrait(
-        "Legendary", "The Red Gaze",
-        "A stare that makes self-preservation feel like a reasonable hobby.",
-        "Predator's Focus",
-        "While the opponent has more HP than you, gain 15% damage and +1 clash power.",
-    ),
-    PersonalityTrait(
-        "Legendary", "Strongest Grade 1",
-        "One promotion away from becoming a citywide insurance problem.",
-        "Almost a Colour",
-        "All clash rolls gain +2 power.",
-    ),
-    PersonalityTrait(
-        "Legendary", "Black Forest Omen",
-        "Three shadows follow them, and only one belongs to their body.",
-        "Judgement Cycle",
-        "Every fourth card gains 20% damage and 10% block.",
-    ),
-    PersonalityTrait(
-        "Legendary", "Angelica's Echo",
-        "A familiar rhythm remains after everything else is gone.",
-        "Memory of Gloves",
-        "Every third consecutive different card deals 30% more damage and heals 3% max HP on hit.",
-    ),
-
-    PersonalityTrait(
-        "Legendary", "Raid Captain",
-        "Somehow everyone starts listening once the enormous health bar appears.",
-        "Command Aura",
-        "While alive in a raid, all allies gain +1 clash power. Every 4th round, all living allies also gain +15% next-hit damage.",
-    ),
-    # Mythic — rare enough to be deliberately dramatic.
-    PersonalityTrait(
-        "Mythic", "Washed-Up Grade 9 Fixer",
-        "Claims the glory days were real. The impossible scars support the story.",
-        "One Last Contract",
-        "Once per battle, lethal damage leaves you at 1 HP and doubles the next hit.",
-    ),
-    PersonalityTrait(
-        "Mythic", "The Red Mist",
-        "Violence stops being an action and becomes weather.",
-        "Manifested Legend",
-        "Below 50% HP gain 20% damage; below 20% gain another 15%. Offensive cards gain +1 clash power.",
-    ),
-    PersonalityTrait(
-        "Mythic", "The Head's Typo",
-        "Officially should not exist, which has never stopped them.",
-        "Administrative Error",
-        "Once per battle, erase the first damaging or negative-status effect that reaches you.",
-    ),
-    PersonalityTrait(
-        "Mythic", "White Night's Favourite",
-        "The halo is probably decorative. Probably.",
-        "Twelfth Toll",
-        "Every 6th landed hit restores 1 Light. On the 12th hit, also restore 20% max HP and gain 1 Protection.",
-    ),
-    PersonalityTrait(
-        "Mythic", "The Perfect Prescript",
-        "Every step appears accidental until the outcome becomes unavoidable.",
-        "Already Written",
-        "One secretly chosen clash each battle gains +6 clash power and 30% damage.",
-    ),
-    PersonalityTrait(
-        "Mythic", "Living Banner",
-        "The raid line does not collapse while someone is still holding it together.",
-        "Rally the Survivors",
-        "In raids, whenever an ally dies, every surviving ally restores 2 Light, gains 1 Protection and stores +20% next-hit damage. Does not revive dead allies.",
-    ),
-)
-
-# V19 Thumb/team traits.
-PERSONALITY_TRAITS = PERSONALITY_TRAITS + (
-    PersonalityTrait("Rare", "Thumb Ammunition Clerk", "Counts cartridges faster than people.", "Magazine Discipline", "Start combat with extra Fragile/Burn rounds. Reload pages load one extra alternating round; ranged pages gain +5% damage while any ammo remains."),
-    PersonalityTrait("Very Rare", "Capo Ammunition Doctrine", "Every magazine has a purpose and every purpose has a magazine.", "Ordered Volley", "Thumb reload pages load additional rounds. Spending 4+ rounds on one attack grants +1 clash and +12% direct damage."),
-    PersonalityTrait("Rare", "WARP Battery Technician", "Has learned which warning lights can safely be ignored.", "Charge Routing", "Start with 2 Charge. Pages that gain Charge gain +1 more. At 8+ Charge, Charge-spending attacks gain +1 clash."),
-    PersonalityTrait("Very Rare", "Cane Contract Engineer", "Turns contractual liability into stored electrical potential.", "Reciprocal Current", "Whenever you spend Charge, gain a 3% Guard Shield per Charge spent (max 15% per action). Gaining 4+ Charge stores +5% Block for the next clash."),
-    PersonalityTrait("Legendary", "Triple-R Veteran", "Knows exactly how long a cloned body can survive at full output.", "Overclocked Battery", "Charge capacity becomes at least 20. At 11+ Charge gain +1 clash; at 20 Charge gain +12% damage and 6% direct-damage reduction until Charge is spent."),
-    PersonalityTrait("Legendary", "R Corp Tactical Relay", "Treats personal Charge as a squad-level resource.", "Shared Targeting", "At 11+ Charge, gain +8% damage. In raids, every third round while above 11 Charge gives living allies +5% next-hit damage."),
-)
-
-TRAITS_BY_NAME = {trait.name: trait for trait in PERSONALITY_TRAITS}
-TRAITS_BY_TIER = {
-    tier: tuple(trait for trait in PERSONALITY_TRAITS if trait.tier == tier)
-    for tier in TRAIT_TIER_WEIGHTS
-}
-
-
-def choose_personality_trait() -> PersonalityTrait:
-    tiers = tuple(TRAIT_TIER_WEIGHTS)
-    weights = tuple(TRAIT_TIER_WEIGHTS[tier] for tier in tiers)
-    tier = random.choices(tiers, weights=weights, k=1)[0]
-    return random.choice(TRAITS_BY_TIER[tier])
-
-
-
-
-@dataclass(frozen=True)
-class CombatCard:
-    card_id: str
-    name: str
-    rank: str
-    cost: int
-    clash_bonus: int
-    damage_multiplier: float
-    block_percent: float
-    dodge_percent: float
-    passive_name: str
-    passive_description: str
-    art_filename: str
-    tags: Tuple[str, ...] = ()
-    weapon_only: bool = False
-
-
-# Combat pages are intentionally simplified for automatic Discord battles.
-# The names and central gimmicks follow Library of Ruina, while exact dice
-# sequences are converted into one clash roll, damage, defence and statuses.
-COMBAT_CARDS = (
-    # ------------------------------ E RANK ------------------------------
-    CombatCard(
-        "prepared_mind", "Prepared Mind", "E", 1, 1, 1.00, 0.30, 0.00,
-        "Composed Guard",
-        "30% block. On clash win, gain another 15% block for the next clash; below 50% HP also gain 1 Protection.",
-        "prepared_mind.jpg", ("block",),
-    ),
-    CombatCard(
-        "set_fire", "Set Fire", "E", 2, 1, 1.30, 0.00, 0.00,
-        "Reckless Ignition",
-        "Deals 30% more damage. On hit, inflicts 2 Burn; user takes 5% max HP recoil.",
-        "set_fire.jpg", ("burn", "offence"),
-    ),
-    CombatCard(
-        "i_can_cook_anything", "I Can Cook Anything", "E", 2, 1, 1.15, 0.05, 0.00,
-        "Butcher's Recovery",
-        "Deals 15% more damage. On hit, restores 4% of the user's max HP.",
-        "i_can_cook_anything.jpg", ("healing", "offence"),
-    ),
-    CombatCard(
-        "rampage", "Rampage", "E", 3, 2, 1.40, 0.00, 0.00,
-        "Three-Part Assault",
-        "Deals 40% more damage. On hit, inflicts 2 Bleed.",
-        "rampage.jpg", ("bleed", "offence"),
-    ),
-    CombatCard(
-        "preparation", "Preparation", "E", 1, 0, 0.95, 0.20, 0.00,
-        "Recovered Light",
-        "20% block. On clash win, restores 2 Light instead of 1.",
-        "preparation.jpg", ("light", "block"),
-    ),
-    CombatCard(
-        "struggle", "Struggle", "E", 2, 0, 0.80, 0.45, 0.00,
-        "Protection II",
-        "45% block and grants 1 Protection stack for the next incoming hit.",
-        "struggle.jpg", ("protection", "block"),
-    ),
-    CombatCard(
-        "youre_too_slow", "You're Too Slow", "E", 2, 2, 0.90, 0.00, 0.35,
-        "Outpaced",
-        "35% dodge. On clash win, next attack gains 20%; on hit, inflicts 2 Fragile.",
-        "youre_too_slow.jpg", ("evade", "fragile"),
-    ),
-    CombatCard(
-        "wallop", "Wallop", "E", 2, 2, 1.25, 0.00, 0.00,
-        "Heavy Blows",
-        "A reliable blunt page with +25% damage and +2 clash power.",
-        "wallop.jpg", ("offence",),
-    ),
-    CombatCard(
-        "focused_strikes", "Focused Strikes", "E", 3, 3, 1.35, 0.00, 0.00,
-        "Relentless Sequence",
-        "Deals 35% more damage and gains +3 clash power, but offers no defence.",
-        "focused_strikes.jpg", ("offence",),
-    ),
-    CombatCard(
-        "charge_and_cover", "Charge and Cover", "E", 2, 1, 1.15, 0.30, 0.00,
-        "Covered Advance",
-        "Deals 15% more damage while blocking 30% of incoming damage.",
-        "charge_and_cover.jpg", ("block", "offence"),
-    ),
-    CombatCard(
-        "light_attack", "Light Attack", "E", 1, 0, 0.90, 0.05, 0.00,
-        "Efficient Motion",
-        "A cheap attack. On clash win, restores 1 Light; if you started the clash at half Light or less, gain +1 clash next clash.",
-        "light_attack.jpg", ("light",),
-    ),
-    CombatCard(
-        "evade", "Evade", "E", 0, 1, 0.35, 0.00, 0.45,
-        "Clean Escape",
-        "45% dodge, costs no Light, and restores 1 Light on clash win. A successful Dodge also draws 1 page.",
-        "evade.jpg", ("evade", "light"),
-    ),
-
-    # ------------------------------ D RANK ------------------------------
-    CombatCard(
-        "gamble", "Gamble", "D", 1, 2, 1.15, 0.00, 0.00,
-        "Low-Cost Sacrifice",
-        "On use, discards the cheapest other card in hand and triggers all discard passives.",
-        "gamble.jpg", ("discard", "light"),
-    ),
-    CombatCard(
-        "loosen_up", "Loosen Up", "D", 0, 0, 0.85, 0.05, 0.00,
-        "Catch Your Breath",
-        "On hit, restore 1 Light; restore 2 instead if the user had 2 or less Light.",
-        "loosen_up.jpg", ("light",),
-    ),
-    CombatCard(
-        "wait_up", "Wait Up!", "D", 0, 1, 0.85, 0.00, 0.15,
-        "Discard Tempo",
-        "Restore 1 Light. After your build has discarded a page, restore 2 Light instead and draw 1 page.",
-        "wait_up.jpg", ("light", "discard", "draw", "evade"),
-    ),
-    CombatCard(
-        "law_and_order", "Law and Order", "D", 0, 1, 1.00, 0.15, 0.00,
-        "Protective Sentence",
-        "Gain 1 Protection on use. On clash win, deal true damage equal to 2% of the target's max HP.",
-        "law_and_order.jpg", ("protection", "block", "tempo"),
-    ),
-    CombatCard(
-        "guardian", "Guardian", "D", 1, 1, 0.90, 0.25, 0.00,
-        "Shared Endurance",
-        "Gain 1 Endurance for the next two clashes, improving defensive clash power.",
-        "guardian.jpg", ("protection", "block"),
-    ),
-    CombatCard(
-        "combat_preparation", "Combat Preparation", "D", 2, 1, 0.85, 0.30, 0.15,
-        "Endurance Drill",
-        "Gain 2 Endurance for the next two clashes. In 1v1, the original ally buff affects only the user.",
-        "combat_preparation.jpg", ("protection", "block", "evade"),
-    ),
-    CombatCard(
-        "your_shield", "Your Shield", "D", 2, 1, 1.00, 0.40, 0.00,
-        "Deflecting Guard",
-        "40% block. On clash win, gain a 4% Guard Shield and deal 1% max-HP true damage.",
-        "your_shield.jpg", ("shield", "block"),
-    ),
-    CombatCard(
-        "crush", "Crush", "D", 2, 1, 1.25, 0.05, 0.00,
-        "Crushing Wound",
-        "Deals 25% more damage. On hit, inflicts 2 Bleed.",
-        "crush.jpg", ("bleed", "offence"),
-    ),
-    CombatCard(
-        "shocking_blow", "Shocking Blow", "D", 2, 3, 1.35, 0.00, 0.00,
-        "Unstable Impact",
-        "A volatile heavy strike: 25% chance for +60% damage, 15% chance for -20% damage.",
-        "shocking_blow.jpg", ("offence", "gamble"),
-    ),
-    CombatCard(
-        "brawl", "Brawl", "D", 3, 1, 1.00, 0.10, 0.00,
-        "Borrowed Technique",
-        "Copies one random strength from another card in hand: power, damage, block or dodge.",
-        "brawl.jpg", ("copy", "discard"),
-    ),
-    CombatCard(
-        "scratch_that", "Scratch That!", "D", 3, 6, 1.65, 0.00, 0.00,
-        "Unrestrained Swing",
-        "Huge base power, but loses 2 clash power on use and the next attack deals 15% less damage.",
-        "scratch_that.jpg", ("offence", "recoil"),
-    ),
-    CombatCard(
-        "daring_decision", "Daring Decision", "D", 3, 3, 1.75, 0.00, 0.00,
-        "All-In Discard",
-        "Discards the rest of the hand. Gains +12% damage per discarded card and immediately draws a fresh hand after the clash.",
-        "daring_decision.jpg", ("discard", "finisher"),
-    ),
-
-    # ------------------------------ C RANK ------------------------------
-    CombatCard(
-        "relay", "Relay", "C", 1, 2, 0.95, 0.00, 0.30,
-        "Passing Momentum",
-        "When discarded, draw 1 page and gain +2 clash power next clash. On hit, inflict 1 Fragile.",
-        "relay.jpg", ("discard", "draw", "evade", "fragile"),
-    ),
-    CombatCard(
-        "sakura", "Sakura", "C", 3, 3, 1.45, 0.12, 0.20,
-        "Four-Card Bloom",
-        "Discard up to 4 other pages. Gain +1 clash power and +12% damage per discarded page; at 4, gain 1 Protection.",
-        "sakura.jpg", ("discard", "finisher", "evade", "protection"),
-    ),
-    CombatCard(
-        "shuffle_hands", "Shuffle Hands", "C", 2, 2, 1.05, 0.30, 0.00,
-        "Lowest-Cost Exchange",
-        "Discard the cheapest page in hand, then draw 1 page. Discard-trigger pages activate normally.",
-        "shuffle_hands.jpg", ("discard", "draw", "block"),
-    ),
-    CombatCard(
-        "flip_the_table", "Flip the Table", "C", 2, 3, 1.15, 0.05, 0.00,
-        "Paralysing Reversal",
-        "When discarded, gain +2 clash power and +15% damage for the next attack. On hit, the enemy loses 2 clash power next clash.",
-        "flip_the_table.jpg", ("discard", "tempo", "offence"),
-    ),
-    CombatCard(
-        "refine", "Refine", "C", 3, 5, 1.40, 0.10, 0.00,
-        "Piercing Calibration",
-        "A high-power Pierce page. On clash win, the next Pierce page gains 15% damage.",
-        "refine.jpg", ("pierce", "offence", "setup"),
-    ),
-    CombatCard(
-        "mend_weapon", "Mend Weapon", "C", 1, 2, 0.90, 0.10, 0.00,
-        "Maintained Point",
-        "Restore 1 Light on use and gain +2 clash power for this Pierce attack.",
-        "mend_weapon.jpg", ("pierce", "light", "setup"),
-    ),
-    CombatCard(
-        "now_die", "Now Die", "C", 3, 6, 1.75, 0.15, 0.00,
-        "Blood-Fuelled Execution",
-        "On use, inflict 5 Bleed on self; the page gains its power from fighting through that wound. On hit, inflict Bleed. Rita's Silver Chain improvement greatly magnifies both sides of the exchange.",
-        "now_die.jpg", ("bleed", "offence", "self_bleed", "finisher"),
-    ),
-    CombatCard(
-        "head_to_head", "Head-to-Head", "C", 2, 4, 1.35, 0.10, 0.00,
-        "Mutual Bloodletting",
-        "Inflict 1 Bleed on yourself on use. On hit, inflict 2 Bleed and gain +10% damage next attack.",
-        "head_to_head.jpg", ("bleed", "offence", "self_bleed"),
-    ),
-    CombatCard(
-        "want_a_taste_of_this_chain", "Want a Taste of this Chain?", "C", 0, 2, 0.95, 0.00, 0.00,
-        "Chain Starter",
-        "Inflict 1 Bleed on yourself and restore 1 Light on use. On hit, inflict 1 Bleed.",
-        "want_a_taste_of_this_chain.jpg", ("bleed", "light", "self_bleed"),
-    ),
-    CombatCard(
-        "searing_sword", "Searing Sword", "C", 2, 3, 1.35, 0.00, 0.00,
-        "Double Ignition",
-        "On hit, inflict 4 Burn. Gains strong value from Liu and Dawn Office Burn passives.",
-        "searing_sword.jpg", ("burn", "offence"),
-    ),
-    CombatCard(
-        "feather_shield", "Feather Shield", "C", 2, 2, 0.75, 0.55, 0.00,
-        "Burning Guard",
-        "55% block. On clash win, inflict 2 Burn and gain a 2% Guard Shield.",
-        "feather_shield.jpg", ("burn", "block", "shield"),
-    ),
-    CombatCard(
-        "sunset_blade", "Sunset Blade", "C", 2, 3, 1.30, 0.05, 0.00,
-        "Threefold Embers",
-        "On hit, inflict 3 Burn. Reliable multi-hit Burn pressure in simplified form.",
-        "sunset_blade.jpg", ("burn", "offence"),
-    ),
-    CombatCard(
-        "handle_request", "Handle Request", "C", 0, 1, 0.85, 0.25, 0.00,
-        "Free Ember",
-        "Costs no Light, blocks 25%, and inflicts 1 Burn on hit.",
-        "handle_request.jpg", ("burn", "block", "light"),
-    ),
-    CombatCard(
-        "eject", "Eject", "C", 2, 3, 1.10, 0.25, 0.00,
-        "Power Suppression",
-        "On use, reduce the opponent's clash power by 2 this clash and by 1 next clash.",
-        "eject.jpg", ("tempo", "block", "pierce"),
-    ),
-    CombatCard(
-        "flash_of_sunup", "Flash of Sunup", "C", 1, 2, 1.05, 0.00, 0.25,
-        "Sunup Cycle",
-        "Draw 1 page on use. On hit, inflict 1 Burn. On clash win, the enemy loses 2 clash power next clash.",
-        "flash_of_sunup.jpg", ("burn", "draw", "evade", "tempo"),
-    ),
-    CombatCard(
-        "collision", "Collision", "C", 3, 5, 1.55, 0.15, 0.00,
-        "Rebounding Spear",
-        "On clash win, restore 2 Light. High-power Pierce page for expensive decks.",
-        "collision.jpg", ("pierce", "light", "offence"),
-    ),
-    CombatCard(
-        "sparking_spear", "Sparking Spear", "C", 2, 4, 1.35, 0.05, 0.00,
-        "Piercing Draw",
-        "Draw 1 page on use. A consistent Pierce attack that keeps the hand supplied.",
-        "sparking_spear.jpg", ("pierce", "draw", "offence"),
-    ),
-    CombatCard(
-        "transpierce", "Transpierce", "C", 3, 6, 1.75, 0.25, 0.00,
-        "Through the Guard",
-        "On clash win, deal additional true damage equal to 3% of the target's max HP.",
-        "transpierce.jpg", ("pierce", "finisher", "block", "offence"),
-    ),
-    CombatCard(
-        "clean_up", "Clean Up", "C", 1, 2, 1.00, 0.05, 0.00,
-        "Efficient Bloodwork",
-        "Restore 2 Light on use. On hit, inflict 1 Bleed.",
-        "clean_up.jpg", ("bleed", "light", "slash"),
-    ),
-    CombatCard(
-        "rules_of_the_backstreets", "Rules of the Backstreets", "C", 0, 2, 0.95, 0.00, 0.00,
-        "Streetwise Cycle",
-        "On hit, draw 1 page and inflict 1 Bleed. Costs no Light.",
-        "rules_of_the_backstreets.jpg", ("bleed", "draw", "slash", "light"),
-    ),
-    CombatCard(
-        "silent_mist", "Silent Mist", "C", 2, 3, 1.05, 0.35, 0.00,
-        "Veiled Protection",
-        "Gain 2 Protection on use. On hit, inflict 1 Bleed.",
-        "silent_mist.jpg", ("bleed", "protection", "block"),
-    ),
-    CombatCard(
-        "sharpened_blade", "Sharpened Blade", "C", 2, 5, 1.25, 0.15, 0.00,
-        "Dark-Cloud Edge",
-        "High Slash clash power. On hit, inflict 2 Bleed; deals 10% more damage while the enemy is already bleeding.",
-        "sharpened_blade.jpg", ("bleed", "slash", "offence"),
-    ),
-    CombatCard(
-        "ink_over", "Ink Over", "C", 4, 3, 1.50, 0.25, 0.00,
-        "Hand-Fed Finisher",
-        "Gain +1 clash power and +10% damage for each other page in hand. On hit, inflict 3 Bleed.",
-        "ink_over.jpg", ("bleed", "hand", "finisher", "slash"),
-    ),
-
-    # ------------------------------ B RANK ------------------------------
-    CombatCard(
-        "gale_kick", "Gale Kick", "B", 3, 5, 1.45, 0.05, 0.15,
-        "Rising Ember",
-        "On use, draw 1 page. On hit, inflict 3 Burn. Designed as a costly Liu draw engine rather than a free cycle.",
-        "gale_kick.jpg", ("burn", "draw", "offence"),
-    ),
-    CombatCard(
-        "frontal_assault", "Frontal Assault", "B", 0, 2, 0.95, 0.10, 0.00,
-        "Aggressive Recovery",
-        "Restore 1 Light on use. On hit, inflict 1 Burn. Cheap Liu setup with modest damage.",
-        "frontal_assault.jpg", ("burn", "light", "offence"),
-    ),
-    CombatCard(
-        "sturdy_defence", "Sturdy Defence", "B", 3, 3, 0.85, 0.55, 0.10,
-        "Mountain Guard",
-        "Gain 2 Protection on use. On clash win, draw 1 page. A high-cost defensive anchor.",
-        "sturdy_defence.jpg", ("block", "protection", "draw"),
-    ),
-    CombatCard(
-        "emotional_turbulence", "Emotional Turbulence", "B", 4, 6, 1.60, 0.15, 0.00,
-        "Fervent Escalation",
-        "Gains +1 clash power for every four pages used this battle. On hit, inflict 5 Burn.",
-        "emotional_turbulence.jpg", ("burn", "offence", "finisher"),
-    ),
-    CombatCard(
-        "a_critical_moment", "A Critical Moment", "B", 3, 5, 1.50, 0.05, 0.18,
-        "Opening the Wound",
-        "Draw 1 page on use and carries 18% Dodge. On clash win, inflict 4 Bleed. Dong-hwan's Pursuit turns dodges into a stronger follow-up.",
-        "a_critical_moment.jpg", ("bleed", "draw", "offence", "evade"),
-    ),
-    CombatCard(
-        "mangle", "Mangle", "B", 1, 3, 1.22, 0.05, 0.15,
-        "Carve the Scar",
-        "15% Dodge. On hit, inflict 3 Bleed. Deals 12% more direct damage against an already bleeding target and serves as a cheap evade/Bleed bridge.",
-        "mangle.jpg", ("bleed", "slash", "offence", "evade"),
-    ),
-    CombatCard(
-        "overthrow", "Overthrow", "B", 3, 5, 1.45, 0.10, 0.00,
-        "Homeland Stance",
-        "On use, the next Slash page gains +2 clash power. On hit, inflict 2 Bleed.",
-        "overthrow.jpg", ("bleed", "slash", "setup"),
-    ),
-    CombatCard(
-        "slay", "Slay", "B", 2, 4, 1.30, 0.05, 0.00,
-        "Victorious Draw",
-        "On clash win, gain +1 clash power next clash. On hit, restore 1 Light and inflict 1 Bleed.",
-        "slay.jpg", ("bleed", "slash", "light", "tempo"),
-    ),
-    CombatCard(
-        "draw_of_the_sword", "Draw of the Sword", "B", 0, 2, 0.90, 0.05, 0.00,
-        "Measured Unsheathing",
-        "Restore 1 Light on use. If another Slash page is in hand, draw 1 page.",
-        "draw_of_the_sword.jpg", ("slash", "light", "draw"),
-    ),
-    CombatCard(
-        "moulinet", "Moulinet", "B", 3, 5, 1.40, 0.15, 0.00,
-        "Rolling Pressure",
-        "On clash win, inflict 2 Fragile and gain +1 clash power next clash.",
-        "moulinet.jpg", ("fragile", "tempo", "offence"),
-    ),
-    CombatCard(
-        "fleche", "Flèche", "B", 2, 4, 1.35, 0.00, 0.15,
-        "Direct Line",
-        "Ignores 15 percentage points of Block. On hit, gain +1 clash power next clash.",
-        "fleche.jpg", ("pierce", "evade", "tempo", "offence"),
-    ),
-    CombatCard(
-        "night_in_the_backstreets", "Night in the Backstreets", "B", 1, 5, 1.15, 0.15, 0.00,
-        "Liquefied Recovery",
-        "Loses 2 clash power on use, but heals 5% max HP on hit. A Sweeper sustain page.",
-        "night_in_the_backstreets.jpg", ("healing", "blunt", "pierce"),
-    ),
-    CombatCard(
-        "333_1973", "333… 1973", "B", 2, 4, 1.15, 0.15, 0.00,
-        "Persistence",
-        "Single-use. Gain Persistence for three clashes: the first lethal hit during it leaves you at 1 HP.",
-        "333_1973.jpg", ("exhaust", "persistence", "block"),
-    ),
-    CombatCard(
-        "trash_disposal", "Trash Disposal", "B", 2, 4, 1.30, 0.25, 0.00,
-        "Recycling Maw",
-        "Single-use. On hit, heal 4% max HP. Has a 25% chance to recycle its final strike for greatly increased damage.",
-        "trash_disposal.jpg", ("exhaust", "healing", "gamble", "offence"),
-    ),
-    CombatCard(
-        "extract_fuel", "Extract Fuel", "B", 1, 3, 1.00, 0.20, 0.00,
-        "Fuel Recovery",
-        "Restore 2 Light on use. On hit, heal 3% max HP.",
-        "extract_fuel.jpg", ("light", "healing", "pierce"),
-    ),
-    CombatCard(
-        "desperate_struggle", "Desperate Struggle", "B", 1, 4, 1.25, 0.10, 0.00,
-        "Pain-Fuelled Focus",
-        "Take 3% max-HP recoil on use and gain +2 clash power. Below 25% HP, also gain 20% damage.",
-        "desperate_struggle.jpg", ("recoil", "low_hp", "offence"),
-    ),
-    CombatCard(
-        "to_overcome_crisis", "To Overcome Crisis", "B", 0, 2, 0.85, 0.00, 0.15,
-        "Crisis Cycle",
-        "Draw 1 page on use. At 25% HP or lower, restore 2 Light.",
-        "to_overcome_crisis.jpg", ("draw", "light", "low_hp", "evade"),
-    ),
-    CombatCard(
-        "endless_battle", "Endless Battle", "B", 2, 4, 1.30, 0.15, 0.00,
-        "Last Reserve",
-        "At 25% HP or lower, gain +3 clash power and 25% damage.",
-        "endless_battle.jpg", ("low_hp", "offence", "block"),
-    ),
-    CombatCard(
-        "extreme_edge", "Extreme Edge", "B", 2, 6, 1.45, 0.00, 0.00,
-        "Disarming Cut",
-        "On hit, the opponent loses 2 clash power on their next clash.",
-        "extreme_edge.jpg", ("slash", "tempo", "offence"),
-    ),
-    CombatCard(
-        "le_regole", "Le Regole", "B", 3, 5, 1.55, 0.00, 0.00,
-        "Sottocapo Volley",
-        "Ranged and exhausted after use. Consumes 2 loaded rounds; spent Fragile/Burn rounds apply their payload on hit. Also inflicts 3 Bleed and strengthens the next ranged page by 15%.",
-        "le_regole.jpg", ("ranged", "exhaust", "bleed", "offence"),
-    ),
-    CombatCard(
-        "reload", "Reload", "B", 1, 1, 0.70, 0.20, 0.00,
-        "Fresh Magazine",
-        "Restore one random exhausted ranged page, draw 1 page, restore 1 Light, and load Fragile/Burn ammunition.",
-        "reload.jpg", ("reload", "draw", "light", "block"),
-    ),
-    CombatCard(
-        "bayonet_combat", "Bayonet Combat", "B", 2, 4, 1.20, 0.20, 0.00,
-        "Reload Under Pressure",
-        "Restore up to two exhausted ranged pages, load Fragile/Burn ammunition, and inflict 1 Bleed on hit.",
-        "bayonet_combat.jpg", ("reload", "bleed", "block", "offence"),
-    ),
-    CombatCard(
-        "shock_round", "Shock Round", "B", 3, 6, 1.60, 0.00, 0.00,
-        "Ammunition Sacrifice",
-        "Ranged and exhausted after use. Consumes 2 loaded rounds. Discard the two cheapest pages, gaining +1 clash per discard, then draw 1 page and inflict 1 Fragile plus the loaded ammunition payload on hit.",
-        "shock_round.jpg", ("ranged", "exhaust", "discard", "draw", "fragile"),
-    ),
-
-
-    # ------------------------------ A RANK ------------------------------
-    # Night Awls / Pierce-control package.
-    CombatCard(
-        "seize_ya_chance", "Seize Ya Chance", "A", 2, 5, 1.30, 0.10, 0.22,
-        "Predatory Tempo",
-        "Gain 2 Endurance for two clashes. On hit, the enemy loses 2 clash power next clash.",
-        "seize_ya_chance.jpg", ("pierce", "evade", "tempo"),
-    ),
-    CombatCard(
-        "prod_the_weakness", "Prod the Weakness", "A", 4, 8, 1.90, 0.10, 0.00,
-        "Chink in the Armour",
-        "On clash win, inflict 2 Fragile and reduce the enemy's next clash power by 2. Deals 20% more damage to Fragile targets.",
-        "prod_the_weakness.jpg", ("pierce", "fragile", "finisher", "offence"),
-    ),
-
-    # Udjat / Protection package.
-    CombatCard(
-        "sand_split", "Sand Split", "A", 1, 4, 1.15, 0.28, 0.00,
-        "Haboob Guard",
-        "On clash win, gain 1 Protection. If already protected, gain a 3% Guard Shield instead.",
-        "sand_split.jpg", ("protection", "block", "shield"),
-    ),
-    CombatCard(
-        "fursiyya", "Furūsiyya", "A", 3, 6, 1.35, 0.32, 0.00,
-        "Desert Endurance",
-        "Gain 2 Endurance for two clashes and 1 Protection. High-grade defensive pressure.",
-        "fursiyya.jpg", ("protection", "block", "pierce"),
-    ),
-    CombatCard(
-        "jamadhar", "Jamadhar", "A", 3, 6, 1.45, 0.38, 0.00,
-        "Perfect Deflection",
-        "On clash win while Block reaches 35% or more, gain +25% damage and +2 clash power next clash.",
-        "jamadhar.jpg", ("block", "pierce", "tempo"),
-    ),
-
-    # Liu Section 1 / high-intensity Burn package.
-    CombatCard(
-        "burning_flash", "Burning Flash", "S", 3, 9, 1.72, 0.05, 0.00,
-        "Twin Ignition",
-        "If another Burning Flash is in hand, discard it: gain +3 clash, +50% damage and draw 1 page. On hit, inflict 3 Burn.",
-        "burning_flash.jpg", ("burn", "discard", "draw", "offence"),
-    ),
-    CombatCard(
-        "violent_flame", "Violent Flame", "S", 2, 7, 1.45, 0.10, 0.00,
-        "Accelerant",
-        "On use, empower the next two Burn applications by +2 stacks. On hit, inflict 2 Burn.",
-        "violent_flame.jpg", ("burn", "setup", "offence"),
-    ),
-    CombatCard(
-        "fiery_waltz", "Fiery Waltz", "S", 4, 10, 1.90, 0.12, 0.00,
-        "Spreading Fire",
-        "On hit, inflict 4 Burn. Against a target with 4+ Burn, gain +25% damage and inflict 3 additional Burn.",
-        "fiery_waltz.jpg", ("burn", "finisher", "offence"),
-    ),
-    CombatCard(
-        "fervid_emotions", "Fervid Emotions", "S", 5, 12, 2.20, 0.15, 0.00,
-        "Emotion Furnace",
-        "Gain +1 clash power for every four pages used this battle, up to +4. On hit, inflict 6 Burn.",
-        "fervid_emotions.jpg", ("burn", "finisher", "offence"),
-    ),
-
-    # Index / Singleton package. V18.1 follows the source-game identities rather than
-    # turning every Singleton page into a generic damage steroid.
-    CombatCard(
-        "multislash", "Multislash", "A", 1, 5, 1.20, 0.05, 0.00,
-        "Singleton Economy",
-        "On use draw 1 page. If the five-card deck is Singleton, restore 2 Light as well.",
-        "multislash.jpg", ("singleton", "draw", "light", "slash"),
-    ),
-    CombatCard(
-        "unlock_i", "Unlock I", "A", 0, 2, 0.80, 0.05, 0.00,
-        "Unlock Sequence I",
-        "Single-use. On use add Unlock II to hand. This sequence does not itself grant Blade Unlocked; that state comes from Locked Potential after six unique pages are used.",
-        "unlock_123.jpg", ("singleton", "exhaust", "setup", "slash"),
-    ),
-    CombatCard(
-        "somber_procuration", "Somber Procuration", "A", 2, 6, 1.45, 0.28, 0.00,
-        "Prescript Pressure",
-        "A guarded Pierce page. If Singleton, the decisive Pierce portion gains +4 power, translated here as +4 clash power.",
-        "somber_procuration.jpg", ("singleton", "block", "pierce", "offence"),
-    ),
-    CombatCard(
-        "execute", "Execute", "A", 2, 6, 1.50, 0.05, 0.00,
-        "Singleton Execution",
-        "If Singleton, gain +4 clash power. Otherwise this remains a normal two-hit Slash page.",
-        "execute.jpg", ("singleton", "slash", "offence"),
-    ),
-    CombatCard(
-        "binding_chains", "Binding Chains", "A", 2, 7, 1.35, 0.18, 0.00,
-        "Bind the Prescript",
-        "At clash start, if Singleton, reduce the opponent's clash power by 1. On clash win, reduce their next clash by another 2.",
-        "binding_chains.jpg", ("singleton", "control", "block", "pierce"),
-    ),
-    CombatCard(
-        "will_of_the_prescript", "Will of the Prescript", "A", 3, 7, 1.55, 0.05, 0.18,
-        "The Prescript Provides",
-        "On use, if Singleton, draw 3 pages. A premium Index hand-refill page with a defensive opening die.",
-        "will_of_the_prescript.jpg", ("singleton", "draw", "evade", "pierce"),
-    ),
-
-    # Mirae / Irina discard-insurance package.
-    CombatCard(
-        "switcheroo", "Switcheroo", "A", 0, 3, 0.95, 0.05, 0.20,
-        "Liquid Asset",
-        "When discarded, draw 2 pages and restore 1 Light. On use, draw 1 page and gain 10% dodge next clash.",
-        "switcheroo.jpg", ("discard", "draw", "light", "evade"),
-    ),
-    CombatCard(
-        "equivalent_exchange", "Equivalent Exchange", "A", 2, 5, 1.35, 0.10, 0.00,
-        "Paid in Advance",
-        "Discard a random page, restore 2 Light and draw 1 page. On hit, inflict 3 Bleed.",
-        "equivalent_exchange.jpg", ("discard", "draw", "light", "bleed"),
-    ),
-    CombatCard(
-        "life_insurance", "Life Insurance", "A", 2, 3, 0.90, 0.38, 0.10,
-        "Emergency Payout",
-        "At 35% HP or lower, heal 10% max HP and gain 1 Protection. When discarded, heal 5% max HP and restore 2 Light.",
-        "life_insurance.jpg", ("discard", "healing", "protection", "block"),
-    ),
-
-    # Generated / signature A-rank pages.
-    CombatCard(
-        "unlock_ii", "Unlock II", "A", 0, 3, 0.90, 0.08, 0.00,
-        "Unlock Sequence II",
-        "Generated by Unlock I. Single-use; on use add Unlock III to hand.",
-        "unlock_123.jpg", ("singleton", "exhaust", "setup"), True,
-    ),
-    CombatCard(
-        "unlock_iii", "Unlock III", "A", 0, 5, 1.10, 0.10, 0.00,
-        "Unlock Sequence III",
-        "Generated by Unlock II. On use restore 1 Light and draw 1 page. Unlike I/II, Unlock III remains in normal circulation.",
-        "unlock_123.jpg", ("singleton", "light", "draw", "setup"), True,
-    ),
-    CombatCard(
-        "the_udjat", "The Udjat", "A", 5, 8, 1.75, 0.45, 0.00,
-        "Hawk's Eye",
-        "Gain 2 Protection and a 6% Guard Shield. On hit, gain another Protection. Exclusive Udjat signature.",
-        "the_udjat.jpg", ("protection", "shield", "block", "finisher"), True,
-    ),
-    CombatCard(
-        "stiletto", "Stiletto", "A", 5, 10, 2.15, 0.00, 0.20,
-        "Merciless Point",
-        "Bypasses 20 percentage points of Block. Gains +15% damage per Fragile stack on the target (max 75%). On hit, inflict 3 Fragile.",
-        "stiletto.jpg", ("pierce", "fragile", "finisher", "evade"), True,
-    ),
-    CombatCard(
-        "ready_position", "Ready Position", "A", 4, 2, 0.30, 0.48, 0.00,
-        "Readied Position",
-        "Take 3 Fragile, gain 2 Protection and add Pinpoint Breakthrough to hand. Next attack gains +4 clash and +35% damage.",
-        "ready_position.jpg", ("setup", "protection", "block", "fragile"), True,
-    ),
-    CombatCard(
-        "pinpoint_breakthrough", "Pinpoint Breakthrough", "A", 0, 11, 2.55, 0.00, 0.00,
-        "Breakthrough",
-        "Generated by Ready Position. Single-use. Bypasses Dodge and ignores 20 percentage points of Block; inflicts 3 Fragile.",
-        "pinpoint_breakthrough.jpg", ("pierce", "finisher", "exhaust", "no_dodge"), True,
-    ),
-    CombatCard(
-        "flaming_dragon_fist", "Flaming Dragon Fist", "A", 7, 13, 2.90, 0.22, 0.00,
-        "Dragon's Furnace",
-        "A costly Liu signature. On hit, inflict 9 Burn; against 6+ Burn, gain another +35% damage.",
-        "flaming_dragon_fist.jpg", ("burn", "finisher", "offence"), True,
-    ),
-    CombatCard(
-        "decapitation", "Decapitation", "A", 4, 18, 2.65, 0.05, 0.00,
-        "Hubert's Exclusive — Decapitation",
-        "Only usable after Blade Unlocked. A huge 13–25-style Slash translated as a heavy roll; on hit inflict 8 Bleed and Feeble (enemy loses clash power next clash).",
-        "decapitation.jpg", ("singleton", "bleed", "finisher", "slash", "heavy_roll"), True,
-    ),
-    CombatCard(
-        "castigation", "Castigation", "A", 4, 5, 2.60, 0.20, 0.00,
-        "Esther's Exclusive — Castigation",
-        "Only usable after Blade Unlocked. Its printed roll is deliberately modest, but it suppresses 12 enemy clash power while clashing. On hit, the natural 1–5 Castigation result is converted into a very large 7× rank-scaled bonus hit, preserving the source page's low-roll/high-damage identity in this bot.",
-        "castigation.jpg", ("singleton", "pierce", "finisher", "offence"), True,
-    ),
-    CombatCard(
-        "multi_party_compensation", "Multi-party Compensation", "A", 4, 8, 1.85, 0.20, 0.00,
-        "Policy Settlement",
-        "Discard up to 2 pages. Gain +2 clash and +20% damage per discarded page; then draw the same amount and restore 1 Light per discard. On hit, inflict 3 Bleed.",
-        "multi_party_compensation.jpg", ("discard", "draw", "light", "bleed", "finisher"), True,
-    ),
-
-    # ------------------------------ S RANK / V13 ------------------------------
-    # Blue Reverberation — general S pages; Final Impromptu is signature-only.
-    CombatCard("preludio", "Preludio", "S", 2, 7, 1.25, 0.20, 0.15, "Opening Measure", "Builds 1 Vibration. Different pages build Resonance faster; repeated pages cash it out less efficiently.", "preludio.jpg", ("resonance", "setup", "block")),
-    CombatCard("trails_of_blue", "Trails of Blue", "S", 3, 8, 1.45, 0.10, 0.28, "Blue Trail", "Build 1 Vibration; on a successful Dodge build another. Resonance pages scale from stored Vibration.", "trails_of_blue.jpg", ("resonance", "evade", "tempo")),
-    CombatCard("resonate", "Resonate", "S", 4, 10, 1.70, 0.18, 0.10, "Resonance", "Consumes up to 5 Vibration. Each stack grants +1 clash and +8% damage; at 4+ Vibration inflicts 2 Fragile.", "resonate.jpg", ("resonance", "finisher", "fragile")),
-    CombatCard("tempestuous_danza", "Tempestuous Danza", "S", 7, 13, 2.25, 0.10, 0.18, "Tempestuous Danza", "A sweeping high-cost page. Gains +2 clash and +20% damage at 3+ Vibration, then consumes 3 Vibration.", "tempestuous_danza.jpg", ("resonance", "finisher", "ultimate")),
-    CombatCard("final_impromptu", "Final Impromptu", "S", 8, 16, 2.80, 0.25, 0.10, "Final Impromptu", "Argalia's signature finale. Purges negative statuses, consumes all Vibration for +1 clash and +10% damage per stack, and cannot be Dodged at 5 stacks.", "final_impromptu.jpg", ("resonance", "finisher", "ultimate"), True),
-
-    # The Red Mist — all pages are locked to Mimicry's unique deck.
-    CombatCard("upstanding_slash", "Upstanding Slash", "S", 2, 8, 1.70, 0.08, 0.00, "Momentum Through Violence", "On clash win draw 1 page. On hit restore 1 Light, letting Kali keep momentum without relying on a permanent cost mutation.", "upstanding_slash.jpg", ("slash", "draw", "red_mist"), True),
-    CombatCard("spear", "Spear", "S", 2, 8, 1.70, 0.04, 0.00, "Piercing Momentum", "On clash win draw 1 page. On hit restore 1 Light, sustaining Kali's locked deck and aggressive tempo.", "spear.jpg", ("pierce", "draw", "red_mist"), True),
-    CombatCard("level_slash", "Level Slash", "S", 2, 7, 1.65, 0.10, 0.00, "Level the Field", "On clash win restore 2 Light. On hit inflict 4 Bleed; if the target is already bleeding, draw 1 page.", "level_slash.jpg", ("slash", "bleed", "light", "red_mist"), True),
-    CombatCard("focus_spirit", "Focus Spirit", "S", 3, 9, 1.40, 0.30, 0.00, "Focused Spirit", "Gain +3 clash on the next clash and +20% damage on the next attack. In E.G.O, also gain 1 Protection.", "focus_spirit.jpg", ("block", "setup", "red_mist"), True),
-    CombatCard("onrush", "Onrush", "S", 4, 15, 2.55, 0.05, 0.00, "Onrush", "Heavy execution page. If the target ends the hit below 25% HP, restore 2 Light and draw 1 page.", "onrush.jpg", ("slash", "finisher", "heavy_roll", "red_mist"), True),
-    CombatCard("manifest_ego_red_mist", "Manifest E.G.O", "S", 3, 4, 0.20, 0.55, 0.25, "Manifest E.G.O", "Generated after enough clashes. Single-use: heal 20% max HP, restore 4 Light, gain Protection, permanently awaken E.G.O, and unlock Great Split: Horizontal.", "manifest_ego.jpg", ("manifest", "healing", "block", "exhaust", "red_mist"), True),
-    CombatCard("great_split_vertical_red_mist", "Great Split: Vertical", "S", 6, 19, 3.10, 0.00, 0.00, "Vertical Split", "Always available to the Red Mist. Heavy-roll Mythic Slash: bypasses Dodge, inflicts 5 Bleed, pierces 25 percentage points of Block and deals bonus true damage on hit.", "great_split_vertical.jpg", ("slash", "bleed", "finisher", "no_dodge", "ultimate", "heavy_roll", "red_mist"), True),
-    CombatCard("great_split_horizontal", "Great Split: Horizontal", "S", 8, 21, 3.25, 0.00, 0.00, "Horizontal Split", "Unlocked only after Manifest E.G.O. Single-use heavy-roll Mythic mass strike; bypasses Dodge, inflicts 7 Bleed, pierces 30 percentage points of Block and deals bonus true damage on hit.", "great_split_horizontal.jpg", ("slash", "bleed", "finisher", "no_dodge", "ultimate", "heavy_roll", "exhaust", "red_mist"), True),
-
-    # Purple Tear — two locked stances plus Mirage Storm.
-    CombatCard("identify_weakpoint", "Identify Weakpoint", "S", 3, 9, 1.75, 0.25, 0.00, "Identify Weakpoint", "Ignores 18 percentage points of Block and marks the enemy with 2 Fragile on hit.", "identify_weakpoint.jpg", ("pierce", "fragile", "purple_tear"), True),
-    CombatCard("parry", "Parry", "S", 2, 5, 0.45, 0.55, 0.35, "Counter Stance", "Extremely defensive. If it loses the clash, gain +3 clash next clash; if it Dodges, draw 1 page.", "parry.jpg", ("block", "evade", "purple_tear"), True),
-    CombatCard("serpentine_barrier", "Serpentine Barrier", "S", 3, 6, 0.55, 0.60, 0.20, "Serpentine Barrier", "Gain 2 Protection on use. On clash win, gain a small Guard Shield.", "serpentine_barrier.jpg", ("block", "protection", "shield", "purple_tear"), True),
-    CombatCard("duel", "Duel", "S", 4, 11, 1.85, 0.18, 0.00, "Duelist's Answer", "If the opponent used an offensive page, gain +2 clash and +20% damage.", "duel.jpg", ("offence", "purple_tear"), True),
-    CombatCard("great_serpent_impact", "Great Serpent Impact", "S", 5, 16, 2.55, 0.12, 0.00, "Great Serpent Impact", "Heavy-roll stance finisher. On hit inflict 3 Fragile and reduce enemy clash by 2 next clash.", "great_serpent_impact.jpg", ("offence", "fragile", "finisher", "heavy_roll", "purple_tear"), True),
-    CombatCard("strike_down", "Strike Down", "S", 3, 10, 1.80, 0.12, 0.00, "Strike Down", "Reliable pressure. Restore 2 Light on use; on hit, gain +15% damage next attack.", "strike_down.jpg", ("offence", "light", "purple_tear"), True),
-    CombatCard("venomous_fangs", "Venomous Fangs", "S", 3, 9, 1.65, 0.05, 0.10, "Venomous Fangs", "On hit inflict 5 Bleed; against bleeding targets gain +15% damage.", "venomous_fangs.jpg", ("bleed", "evade", "purple_tear"), True),
-    CombatCard("laceration", "Laceration", "S", 4, 11, 2.05, 0.05, 0.00, "Laceration", "On hit inflict 6 Bleed. At 8+ enemy Bleed, restore 1 Light.", "laceration.jpg", ("bleed", "finisher", "purple_tear"), True),
-    CombatCard("snake_prey", "Snake Prey", "S", 2, 8, 1.30, 0.20, 0.38, "Snake Prey", "Successful Dodge restores 2 Light and grants +2 clash and +20% damage to the next attack.", "snake_prey.jpg", ("evade", "light", "setup", "purple_tear"), True),
-    CombatCard("snake_hit", "Snake Hit", "S", 2, 8, 1.40, 0.18, 0.12, "Coiling Strike", "On clash win draw 1 page and gain +1 clash next clash.", "snake_hit.jpg", ("draw", "tempo", "purple_tear"), True),
-    CombatCard("violent_blade", "Violent Blade", "S", 4, 11, 2.05, 0.10, 0.00, "Violent Blade", "Deals +25% damage if the previous Purple Tear page was defensive.", "violent_blade.jpg", ("slash", "finisher", "purple_tear"), True),
-    CombatCard("serpent_sword_technique", "Serpent Sword Technique", "S", 3, 10, 1.70, 0.38, 0.20, "Serpent Sword Technique", "Balanced defensive technique. On clash win restore 1 Light and gain 1 Protection; on clash loss store +10% Dodge for the next clash.", "serpent_sword_technique.jpg", ("block", "evade", "light", "purple_tear"), True),
-    CombatCard("mirage_storm", "Mirage Storm", "S", 7, 20, 2.95, 0.12, 0.12, "Mirage Storm", "Purple Tear's heavy-roll Mythic signature. Gains +20% damage after each stance switch (max +60%), bypasses Dodge, pierces Block, and inflicts Bleed + Fragile.", "mirage_storm.jpg", ("finisher", "ultimate", "heavy_roll", "no_dodge", "purple_tear"), True),
-
-    # Binah — locked Arbiter deck.
-    CombatCard("degraded_fairy", "Degraded Fairy", "S", 0, 8, 1.10, 0.05, 0.10, "Fairy", "Restore 1 Light. On hit inflict 3 Fairy; Fairy deals max-HP damage whenever its victim plays an offensive page, then decays.", "degraded_fairy.jpg", ("fairy", "light", "binah"), True),
-    CombatCard("degraded_chain", "Degraded Chain", "S", 3, 11, 1.55, 0.22, 0.00, "Chain", "On hit drain 1 enemy Light, restore 1 of Binah's Light, and reduce enemy clash by 2 next clash.", "degraded_chain.jpg", ("control", "block", "light", "binah"), True),
-    CombatCard("degraded_pillar", "Degraded Pillar", "S", 5, 18, 2.65, 0.10, 0.00, "Pillar", "Heavy-roll Arbiter finisher. Bypasses Dodge, inflicts 5 Fairy, pierces 30 percentage points of Block, and deals bonus true damage on hit.", "degraded_pillar.jpg", ("fairy", "finisher", "heavy_roll", "no_dodge", "binah"), True),
-    CombatCard("degraded_shockwave", "Degraded Shockwave", "S", 4, 13, 1.65, 0.58, 0.00, "Shockwave", "Gain 3 Protection and a Guard Shield. On clash win inflict 2 Fairy and restore 1 Light. In Binah raids this is scheduled as a Mass Attack, so every living raider clashes against it.", "degraded_shockwave.jpg", ("block", "protection", "shield", "fairy", "light", "binah", "mass_attack"), True),
-    CombatCard("degradation_lock", "Degradation Lock", "S", 4, 11, 1.75, 0.28, 0.00, "Lock", "Drain 2 enemy Light on hit and inflict -3 clash on their next clash.", "degradation_lock.jpg", ("control", "block", "binah"), True),
-
-    # Distorted Yan — strong S control/Light pages. Distorted Blade is signature-only.
-    CombatCard("will_of_the_city", "The Will of the City", "S", 2, 7, 1.20, 0.12, 0.00, "Will of the City", "Restore 2 Light and draw 1 page on use.", "will_of_the_city.jpg", ("light", "draw", "control")),
-    CombatCard("sword_of_volition", "Sword of Volition", "S", 6, 12, 2.15, 0.10, 0.00, "Sword of Volition", "Gets +1 clash and +8% damage for every Light remaining after payment. On win restore 2 Light.", "sword_of_volition.jpg", ("light", "finisher", "control")),
-    CombatCard("yan_lock", "Lock", "S", 5, 12, 1.85, 0.32, 0.00, "Prescript Lock", "On clash win drain 2 enemy Light and suppress 3 enemy clash power next clash.", "yan_lock.jpg", ("control", "block")),
-    CombatCard("baleful_brand", "Baleful Brand", "S", 4, 10, 1.80, 0.12, 0.00, "Baleful Brand", "On hit inflict 3 Fragile and 3 Bleed; repeated enemy pages increase the Bleed by 2.", "baleful_brand.jpg", ("fragile", "bleed", "control")),
-    CombatCard("distorted_blade", "Distorted Blade", "S", 8, 16, 2.65, 0.05, 0.00, "Distorted Blade", "Yan's signature ultimate. Bypasses Dodge, inflicts 4 Fragile and 4 Bleed, and restores all Light on clash win.", "distorted_blade.jpg", ("finisher", "ultimate", "no_dodge"), True),
-
-    # Xiao — base page plus E.G.O-only Nine Sons pages.
-    CombatCard("fiery_dragon_slash", "Fiery Dragon Slash", "S", 4, 11, 1.90, 0.15, 0.00, "Fiery Dragon Slash", "On hit inflict 5 Burn. Against 6+ Burn, gain +20% damage and 1 Protection.", "fiery_dragon_slash.jpg", ("burn", "offence", "xiao"), False),
-    CombatCard("manifest_ego_xiao", "Manifest E.G.O — Iron Lotus", "S", 3, 5, 0.25, 0.50, 0.10, "Iron Lotus", "Generated after enough clashes or Burn pressure. Single-use: heal 15% max HP, restore 4 Light, and permanently unlock Xiao's E.G.O deck.", "raging_storm_love.jpg", ("manifest", "healing", "block", "exhaust", "xiao"), True),
-    CombatCard("tao_tie", "Tāo Tiè", "S", 5, 14, 2.30, 0.20, 0.00, "Devouring Flame", "On hit inflict 6 Burn and heal 4% max HP. At 8+ enemy Burn restore 2 Light.", "tao_tie.jpg", ("burn", "healing", "light", "xiao"), True),
-    CombatCard("chi_wen", "Chī Wěn", "S", 4, 10, 1.65, 0.42, 0.00, "Flame Guard", "Gain 2 Protection; on clash win inflict 4 Burn and gain a small Guard Shield.", "chi_wen.jpg", ("burn", "block", "protection", "shield", "xiao"), True),
-    CombatCard("jin_ni", "Jīn Ní", "S", 4, 11, 1.85, 0.15, 0.15, "Blazing Pursuit", "On hit inflict 5 Burn. Successful Dodge makes the next Burn page cost 1 less via a Light refund.", "jin_ni.jpg", ("burn", "evade", "xiao"), True),
-    CombatCard("ya_zi", "Yá Zì", "S", 5, 13, 2.20, 0.05, 0.00, "Wrathful Dragon", "Inflicts 7 Burn. Gains +1 clash for every 4 Burn on the target, up to +4.", "ya_zi.jpg", ("burn", "finisher", "xiao"), True),
-    CombatCard("pu_lao", "Pú Láo", "S", 3, 11, 1.70, 0.30, 0.10, "Dragon's Cry", "Restore 2 Light on win and inflict 3 Burn. If enemy already burns, reduce their next clash by 2.", "pu_lao.jpg", ("burn", "control", "light", "xiao"), True),
-    CombatCard("bi_xi", "Bì Xì", "S", 4, 10, 1.45, 0.55, 0.00, "Burden-Bearing Dragon", "Gain 3 Protection. If struck through this page, the attacker receives 3 Burn.", "bi_xi.jpg", ("block", "protection", "burn", "xiao"), True),
-    CombatCard("bi_an", "Bì Àn", "S", 5, 12, 2.05, 0.25, 0.00, "Judgement of Flame", "On hit inflict 6 Burn and 2 Fragile; against 10+ Burn, deal +30% damage.", "bi_an.jpg", ("burn", "fragile", "finisher", "xiao"), True),
-    CombatCard("raging_storm_love", "Raging Storm: Love", "S", 7, 21, 3.10, 0.08, 0.00, "Raging Storm: Love", "Xiao's heavy-roll E.G.O ultimate. Single-use, bypasses Dodge, inflicts 10 Burn, pierces Block, and scales +5% damage per 2 Burn already on the target (max +40%).", "raging_storm_love.jpg", ("burn", "finisher", "ultimate", "heavy_roll", "no_dodge", "exhaust", "xiao"), True),
-
-    # Hana — normal S pages plus passive Trigrams and formation signature.
-    CombatCard("brace_up", "Brace Up", "S", 0, 7, 1.10, 0.28, 0.00, "Brace Up", "Discard 1 page from hand and immediately draw 2 replacements; a strong Hana hand-cycling setup page.", "brace_up.jpg", ("block", "discard", "draw", "setup")),
-    CombatCard("forward_march", "Forward March", "S", 0, 6, 1.15, 0.12, 0.08, "Forward March", "Restore 1 Light on use; clash win grants +1 clash next clash. Hana's zero-cost tempo page.", "forward_march.jpg", ("light", "tempo")),
-    CombatCard("confrontation", "Confrontation", "S", 3, 10, 1.65, 0.25, 0.00, "Confrontation", "If opponent's page costs 4+, gain +2 clash and 1 Protection.", "confrontation.jpg", ("block", "protection", "offence")),
-    CombatCard("godspeed", "Godspeed", "S", 3, 9, 1.55, 0.05, 0.35, "Godspeed", "Successful Dodge restores 1 Light and gives +2 clash next clash.", "godspeed.jpg", ("evade", "light")),
-    CombatCard("celestial_spear", "Celestial Spear", "S", 4, 12, 2.05, 0.10, 0.00, "Celestial Spear", "Draw 1 page on use. Pierces 15 percentage points of Block and inflicts 2 Fragile on hit.", "celestial_spear.jpg", ("pierce", "fragile", "draw", "finisher")),
-    CombatCard("augury_kick", "Augury Kick", "S", 3, 10, 1.70, 0.10, 0.12, "Augury Kick", "On hit reduce enemy clash by 2 next clash; if they are Fragile, draw 1 page.", "augury_kick.jpg", ("control", "draw")),
-    CombatCard("divinatory_impact", "Divinatory Impact", "S", 4, 11, 1.90, 0.30, 0.00, "Divinatory Impact", "Gain 2 Protection on use. On win, next attack gains +20% damage.", "divinatory_impact.jpg", ("block", "protection", "setup")),
-    CombatCard("double_edged_rencounter", "Double-edged Rencounter", "S", 4, 12, 2.00, 0.25, 0.00, "Rencounter", "On clash win gain +3 clash and +15% damage for the next attack.", "double_edged_rencounter.jpg", ("block", "setup", "offence")),
-    CombatCard("impugnatio_ultima", "Impugnatio Ultima", "S", 6, 14, 2.35, 0.20, 0.00, "Impugnatio Ultima", "Discard the remaining hand; gain +1 clash and +12% damage per discarded page, then draw a fresh hand. The assault pierces 25 percentage points of enemy Evade.", "impugnatio_ultima.jpg", ("discard", "finisher", "evade_pierce_25")),
-    CombatCard("true_trigram_formation", "True Trigram Formation", "S", 6, 14, 2.25, 0.35, 0.15, "True Trigram Formation", "Hana signature. Gains a different bonus from the currently active Trigram and then advances the cycle.", "true_trigram_formation.jpg", ("trigram", "finisher"), True),
-    CombatCard("geon_trigram", "Geon of Four Trigrams", "S", 0, 0, 0.10, 0.00, 0.00, "Geon", "+2 clash and +20% damage for the current clash.", "geon_four_trigrams.jpg", ("trigram",), True),
-    CombatCard("gon_trigram", "Gon of Four Trigrams", "S", 0, 0, 0.10, 0.00, 0.00, "Gon", "+20% Block and 1 Protection for the current clash.", "gon_four_trigrams.jpg", ("trigram",), True),
-    CombatCard("gam_trigram", "Gam of Four Trigrams", "S", 0, 0, 0.10, 0.00, 0.00, "Gam", "Restore 1 Light and gain +1 clash for the current clash.", "gam_four_trigrams.jpg", ("trigram",), True),
-    CombatCard("ri_trigram", "Ri of Four Trigrams", "S", 0, 0, 0.10, 0.00, 0.00, "Ri", "+20% Dodge and draw 1 page after a successful Dodge.", "ri_four_trigrams.jpg", ("trigram",), True),
-
-    # Elena / Tanya — S pages; their mass/signature pages remain gear-locked.
-    CombatCard("sanguine_nails", "Sanguine Nails", "S", 2, 8, 1.45, 0.10, 0.00, "Sanguine Nails", "On hit heal 5% max HP and inflict 2 Bleed.", "sanguine_nails.jpg", ("healing", "bleed", "offence")),
-    CombatCard("inject", "Inject", "S", 2, 8, 1.30, 0.10, 0.30, "Inject", "Successful Dodge heals 3% max HP; on hit gain +2 clash next clash.", "inject.jpg", ("evade", "healing", "setup")),
-    CombatCard("bloodspreading", "Bloodspreading", "S", 7, 15, 2.40, 0.10, 0.00, "Bloodspreading", "Elena's signature ultimate. On hit heal 12% max HP, inflict 5 Bleed, and bypass Dodge.", "bloodspreading.jpg", ("healing", "bleed", "ultimate", "no_dodge", "finisher"), True),
-    CombatCard("beatdown", "Beatdown", "S", 4, 11, 2.05, 0.20, 0.00, "Beatdown", "On clash win gain +1 clash and +15% damage next attack.", "beatdown.jpg", ("offence", "block")),
-    CombatCard("lupine_onslaught", "Lupine Onslaught", "S", 3, 10, 1.75, 0.25, 0.10, "Lupine Onslaught", "Power-lock style page: ignores positive and negative temporary clash modifiers and gains 1 Protection on win.", "lupine_onslaught.jpg", ("block", "power_lock", "offence")),
-    CombatCard("overspeed", "Overspeed", "S", 2, 10, 1.55, 0.05, 0.28, "Overspeed", "Successful Dodge grants +3 clash next clash and restores 1 Light.", "overspeed.jpg", ("evade", "light", "setup")),
-    CombatCard("kicks_and_stomps", "Kicks and Stomps", "S", 3, 10, 1.80, 0.18, 0.00, "Kicks and Stomps", "On hit inflict 2 Fragile and gain +10% damage next attack.", "kicks_and_stomps.jpg", ("fragile", "offence")),
-    CombatCard("pitch_black_pulverizer", "Pitch Black Pulverizer", "S", 7, 16, 2.75, 0.35, 0.00, "Pitch Black Pulverizer", "Tanya's signature crushing finisher. Bypasses Dodge, ignores 15 percentage points of Block, and inflicts 3 Fragile.", "pitch_black_pulverizer.jpg", ("finisher", "ultimate", "no_dodge", "block"), True),
-
-    # Weapon-exclusive signature pages. They cannot be selected in normal deck slots.
-    CombatCard(
-        "forming_storm", "Forming Storm", "B", 6, 10, 2.25, 0.24, 0.00,
-        "Raging Storm",
-        "Single-use. Gain 2 Protection and, on hit, inflict 8 Burn. Lowell's costly finisher.",
-        "forming_storm.jpg", ("burn", "protection", "finisher", "exhaust"), True,
-    ),
-    CombatCard(
-        "tieshankao", "Tiěshānkào", "B", 5, 9, 2.05, 0.38, 0.00,
-        "Iron Mountain Inferno",
-        "On hit, inflict 5 Burn plus 1 additional Burn for every four pages used this battle.",
-        "tieshankao.jpg", ("burn", "block", "finisher"), True,
-    ),
-    CombatCard(
-        "disgorge_innards", "Disgorge Innards", "B", 5, 10, 1.85, 0.00, 0.22,
-        "Rupture Wound",
-        "25% Dodge. Deals 6% more damage per Bleed stack on the target, up to 60%. On hit, inflict 4 Bleed; at 8+ enemy Bleed, restore 1 Light.",
-        "disgorge_innards.jpg", ("bleed", "finisher", "offence", "evade"), True,
-    ),
-    CombatCard(
-        "yield_my_flesh", "Yield My Flesh", "B", 2, 4, 1.15, 0.30, 0.00,
-        "Flesh Yielded",
-        "If this page loses a clash, add To Claim Their Bones to the user's hand.",
-        "yield_my_flesh.jpg", ("slash", "block", "setup"), True,
-    ),
-    CombatCard(
-        "to_claim_their_bones", "To Claim Their Bones", "B", 0, 13, 3.20, 0.00, 0.00,
-        "Bones Claimed",
-        "Generated by Yield My Flesh. A single-use execution that inflicts 5 Bleed.",
-        "to_claim_their_bones.jpg", ("slash", "bleed", "finisher", "exhaust"), True,
-    ),
-    CombatCard(
-        "blazing_strike", "Blazing Strike", "B", 8, 13, 3.35, 0.00, 0.00,
-        "Waxen Cataclysm",
-        "Single-use. A catastrophic E.G.O strike that inflicts 8 Burn and uses S-rank damage scaling.",
-        "blazing_strike.jpg", ("burn", "finisher", "exhaust", "s_rank_damage"), True,
-    ),
-    CombatCard(
-        "discipline", "Discipline", "B", 5, 13, 2.25, 0.36, 0.00,
-        "Unalterable Force",
-        "Ignores positive and negative clash-power modifiers. Boris consumes his entire loaded magazine, INCLUDING any Come, Let’s Dance! reserve, before the clash; every round increases Discipline’s clash/damage and the hit detonates the ammunition for a rank-scaled burst plus its Fragile/Burn payload. On hit also inflicts 3 Bleed and gains 2 Protection.",
-        "discipline.jpg", ("blunt", "bleed", "protection", "power_lock"), True,
-    ),
-    CombatCard(
-        "focus_fire", "Focus Fire", "A", 5, 12, 2.45, 0.00, 0.00,
-        "All Ammunition",
-        "A-rank common ranged finisher. Consumes up to 4 loaded rounds and releases their Fragile/Burn payload. Discard up to four 0-cost pages; gain +2 clash and +18% damage per discard. Exhausts after firing.",
-        "focus_fire.jpg", ("ranged", "exhaust", "discard", "fragile", "finisher"), False,
-    ),
-    CombatCard(
-        "suppressing_shot", "Suppressing Shot", "A", 2, 9, 1.75, 0.05, 0.00,
-        "Suppressive Fire",
-        "A-rank common ranged page. Consumes 2 loaded rounds. On hit inflicts 2 Fragile and suppresses the enemy by 2 clash power next action, in addition to the ammunition payload.",
-        "suppressing_shot.jpg", ("ranged", "fragile", "control", "offence"), False,
-    ),
-    CombatCard(
-        "summary_judgment", "Summary Judgment", "B", 6, 15, 2.95, 0.06, 0.00,
-        "Capo dei Capi's Verdict",
-        "Kalo's exclusive signature. Normally consumes up to 5 rounds, but a Come, Let’s Dance! reserve detonates in full. Every fired round—including banked rounds—raises clash and damage. Bypasses ordinary Dodge, releases all ammunition statuses, and on hit inflicts Bleed + Fragile.",
-        "summary_judgment.jpg", ("ranged", "bleed", "fragile", "heavy_roll", "no_dodge", "finisher"), True,
-    ),
-    CombatCard(
-        "all_hands_on_deck", "ALL HANDS ON DECK", "S", 10, 10, 2.15, 0.08, 0.00,
-        "Broadside Declaration",
-        "Mythic ranged broadside. Requires up to 6 loaded rounds, then discards the rest of the hand, gaining +1 clash and +10% damage per discarded page. Uses S-rank damage, releases ammunition payload, inflicts Burn, bypasses Dodge, and exhausts after firing.",
-        "all_hands_on_deck.png", ("ranged", "exhaust", "discard", "burn", "finisher", "ultimate", "s_rank_damage", "no_dodge"), True,
-    ),
-    CombatCard(
-        "concept_of_nullification", "Concept of Nullification", "S", 7, 18, 2.90, 0.32, 0.18,
-        "Consumed Concepts",
-        "Mythic ultimate with an elevated clash-roll floor. Uses S-rank damage. Consumes up to 15 Concepts: each grants +1 clash and +10% damage; stored Concepts also pierce Block and deal bonus true damage on hit. At 8+ Concepts, the page cannot be Dodged.",
-        "concept_of_nullification.jpg", ("finisher", "ultimate", "heavy_roll", "s_rank_damage", "nullification"), True,
-    ),
-
-    # Weapon-exclusive sixth cards. They cannot be selected in the normal deck.
-    # V16 — Agna / Luvria identity specials.
-    CombatCard(
-        "hollow_point", "Hollow Point", "S", 7, 23, 3.35, 0.20, 0.00,
-        "Rupture of Unified Sigil",
-        "Generated at 30 Hexagrams. Heavy-roll execution that cannot be Dodged, pierces Block, applies every major negative status, deals bonus true damage, and resets Hexagrams to 0 on use.",
-        "hollow_point.png", ("finisher", "ultimate", "heavy_roll", "no_dodge", "hexagram", "offence"), True,
-    ),
-    CombatCard(
-        "hopefull_tomorrow", "Hopefull Tomorrow", "S", 0, 12, 1.75, 0.32, 0.12,
-        "A Tomorrow Worth Reaching",
-        "Luvria special page. Costs 0 Light, restores 3 Light, draws 2 pages, and attempts to inflict Burn, Bleed, Fragile and Fairy on Luvria. Her nullification converts those statuses into Concepts and Guard Shield instead.",
-        "hopefull_tomorrow.png", ("light", "draw", "block", "nullification", "luvrias_special"), True,
-    ),
-
-    CombatCard(
-        "crack_of_the_dawn", "Crack of the Dawn", "C", 3, 8, 2.10, 0.42, 0.00,
-        "Veteran's Dawn",
-        "Gain 2 Protection on use. On hit, inflict 3 Burn. Exclusive to Salvador's Stigma Blade.",
-        "crack_of_the_dawn.jpg", ("burn", "protection", "block", "finisher"), True,
-    ),
-    CombatCard(
-        "boundary_of_death", "Boundary of Death", "B", 4, 1, 0.80, 0.00, 0.00,
-        "Natural Maximum",
-        "30% chance to cross the Boundary, gaining +18 clash power and a huge damage boost. It bypasses Dodge but is still reduced by Block and Protection.",
-        "boundary_of_death.jpg", ("gamble", "finisher", "no_dodge"), True,
-    ),
-    CombatCard(
-        "greater_split_vertical", "Greater Split: Vertical", "S", 4, 16, 2.85, 0.00, 0.00,
-        "Mimicry's Hunger",
-        "A heavy-roll vertical cut. On hit, restores 8% max HP and inflicts 3 Bleed.",
-        "greater_split_vertical.jpg", ("bleed", "healing", "finisher", "heavy_roll"), True,
-    ),
-    CombatCard(
-        "ammy_stance", "Sheut Dual Stance", "S", 6, 8, 1.45, 0.45, 0.00,
-        "The Sheut ⇄ Analysis Counterattack",
-        "One weapon page with two alternating forms. The Sheut requires 3 Sheut Spirit and awakens Shin; Analysis Counterattack requires 5 Analysis and forges 1 Mang ring (max 3). After one form is used, the other form is shuffled back into the deck.",
-        "the_sheut.png", ("stance", "setup", "block", "protection"), True,
-    ),
-)
-
-
-# V15 — The Black Silence locked nine-page arsenal. These are not general pool pages.
-COMBAT_CARDS = COMBAT_CARDS + (
-    CombatCard("allas_workshop", "Allas Workshop", "S", 2, 11, 1.75, 0.08, 0.05,
-        "Opening Thrust", "On hit suppress the enemy by 2 clash next clash. First use in a Furioso cycle is strongly prioritised.",
-        "allas_workshop.jpg", ("pierce", "offence", "black_silence"), True),
-    CombatCard("zelkova_workshop", "Zelkova Workshop", "S", 0, 7, 1.25, 0.08, 0.05,
-        "Weapon Rotation", "0 Light. On use draw 1 page. Built to keep the workshop rotation moving without becoming a repeat-loop.",
-        "zelkova_workshop.jpg", ("draw", "tempo", "black_silence"), True),
-    CombatCard("wheels_industry", "Wheels Industry", "S", 4, 19, 2.70, 0.30, 0.00,
-        "Heavy Industry", "Heavy-roll Blunt execution. On hit reduce the enemy's next clash by 3 and gain 1 Protection.",
-        "wheels_industry.jpg", ("block", "finisher", "offence", "heavy_roll", "black_silence"), True),
-    CombatCard("crystal_atelier", "Crystal Atelier", "S", 3, 12, 1.90, 0.12, 0.40,
-        "Butterfly Counter", "High Dodge. A successful Dodge draws 1 page and grants +20% damage to the next attack.",
-        "crystal_atelier.jpg", ("evade", "slash", "tempo", "black_silence"), True),
-    CombatCard("atelier_logic", "Atelier Logic", "S", 2, 11, 1.78, 0.05, 0.05,
-        "Logic Fire", "Reusable ranged page. Consumes 1 loaded round under the global ammunition system; on hit inflicts 2 Fragile plus the round payload. Unlike Thumb finisher pages it does not Exhaust.",
-        "atelier_logic.jpg", ("ranged", "pierce", "offence", "black_silence"), True),
-    CombatCard("ranga_workshop", "Ranga Workshop", "S", 0, 9, 1.42, 0.04, 0.20,
-        "Silent Rush", "0 Light. On hit inflict 4 Bleed; against a bleeding target gain +1 clash next clash.",
-        "ranga_workshop.jpg", ("bleed", "evade", "offence", "black_silence"), True),
-    CombatCard("old_boys_workshop", "Old Boys Workshop", "S", 1, 11, 1.78, 0.42, 0.00,
-        "Old Guard", "On use restore 3 Light and draw 1 page. On clash win gain 1 Protection and a Guard Shield.",
-        "old_boys_workshop.jpg", ("block", "protection", "shield", "light", "draw", "black_silence"), True),
-    CombatCard("mook_workshop", "Mook Workshop", "S", 2, 15, 2.10, 0.05, 0.00,
-        "Decisive Slash", "On use restore 3 Light and draw 1 page. Heavy Slash pressure; on hit deals additional true damage.",
-        "mook_workshop.jpg", ("slash", "light", "draw", "heavy_roll", "offence", "black_silence"), True),
-    CombatCard("black_silence_durandal", "Durandal", "S", 2, 12, 1.88, 0.08, 0.00,
-        "Old Friend", "On clash win gain +2 clash and +20% damage for the next attack.",
-        "black_silence_durandal.jpg", ("slash", "offence", "tempo", "black_silence"), True),
-    CombatCard("furioso", "Furioso", "S", 5, 24, 3.45, 0.12, 0.00,
-        "Furioso", "Generated only after all nine arsenal pages were used in the current cycle. Heavy-roll Mythic execution: bypasses Dodge, pierces 35 percentage points of Block, inflicts Bleed and Fragile, deals bonus true damage, then resets the arsenal cycle.",
-        "furioso.jpg", ("ultimate", "finisher", "heavy_roll", "no_dodge", "slash", "black_silence"), True),
-)
-
-
-# V18.2.4 — raid-only Black Silence phase pages. These model the reception's four
-# top-level encounter states without changing the player-owned nine-page arsenal.
-COMBAT_CARDS = COMBAT_CARDS + (
-    CombatCard("roland_smoke_byproduct", "Smoke Byproduct", "S", 1, 12, 1.45, 0.22, 0.08, "Suffocating Haze", "Phase II pressure. Draws out weak footing and builds smoke-like Fragile pressure.", "black_silence_durandal.jpg", ("raid", "roland_phase2", "control", "block"), True),
-    CombatCard("roland_gnaw", "Gnaw", "S", 2, 15, 1.85, 0.08, 0.05, "Gnaw", "Phase II predatory strike. Inflicts Bleed and suppresses the victim's next clash.", "black_silence_durandal.jpg", ("raid", "roland_phase2", "bleed", "offence"), True),
-    CombatCard("roland_shredding_flesh", "Shredding Flesh", "S", 4, 18, 2.30, 0.12, 0.00, "Shredding Flesh", "Phase II heavy strike. Inflicts Bleed and Fragile.", "black_silence_durandal.jpg", ("raid", "roland_phase2", "bleed", "fragile", "heavy_roll"), True),
-    CombatCard(ROLAND_THORNY_TENTACLE_ID, "Thorny Tentacle", "S", 7, 21, 2.70, 0.12, 0.00, "Thorny Tentacle", "Phase II Mass Attack used on a cadence; every living raider clashes against it.", "furioso.jpg", ("raid", "roland_phase2", "mass_attack", "heavy_roll", "fragile", "bleed"), True),
-    CombatCard("roland_unstable_bond", "Unstable Bond", "S", 2, 16, 1.85, 0.30, 0.05, "Soul Connection", "Phase III Roland/Angelica coordination page. The Soul Link reduces incoming damage until raiders win enough clashes to sever it.", "black_silence_durandal.jpg", ("raid", "roland_phase3", "block", "control"), True),
-    CombatCard("roland_cooperation", "Cooperation", "S", 4, 19, 2.30, 0.16, 0.05, "Roland & Angelica", "Phase III coordinated strike; the duo attacks the party with increased action coverage.", "black_silence_durandal.jpg", ("raid", "roland_phase3", "bleed", "offence"), True),
-    CombatCard("roland_black_waltz", "Black Waltz", "S", 5, 20, 2.50, 0.10, 0.06, "Black Aura", "Phase III offensive waltz. Heavy-roll Bleed pressure.", "furioso.jpg", ("raid", "roland_phase3", "heavy_roll", "bleed"), True),
-    CombatCard("roland_white_waltz", "White Waltz", "S", 5, 20, 2.35, 0.32, 0.00, "White Aura", "Phase III defensive waltz. Strong Block and clash suppression.", "furioso.jpg", ("raid", "roland_phase3", "block", "control"), True),
-    CombatCard("roland_memory_scars", "Memory — Scars", "S", 2, 16, 1.80, 0.34, 0.00, "Scars", "Phase IV memory cycle: defensive pressure and a chance to blunt direct raid hits.", "black_silence_durandal.jpg", ("raid", "roland_phase4", "block"), True),
-    CombatCard("roland_memory_gaze", "Memory — Gaze", "S", 3, 18, 2.10, 0.12, 0.00, "Gaze", "Phase IV memory cycle: aggressive clash pressure and Fragile.", "black_silence_durandal.jpg", ("raid", "roland_phase4", "fragile", "control"), True),
-    CombatCard("roland_memory_curiosity", "Memory — Curiosity", "S", 2, 15, 1.65, 0.14, 0.10, "Curiosity", "Phase IV memory cycle: refills Light/draw and disrupts the victim's resources.", "black_silence_durandal.jpg", ("raid", "roland_phase4", "light", "draw", "control"), True),
-    CombatCard("roland_memory_kiss", "Memory — Kiss", "S", 4, 19, 2.20, 0.12, 0.00, "Kiss", "Phase IV memory cycle. A successful hit restrains the victim's next action.", "black_silence_durandal.jpg", ("raid", "roland_phase4", "control", "heavy_roll"), True),
-    CombatCard(ROLAND_FURIOSO_MASS_ID, "Furioso — Gone Angels", "S", 8, 23, 3.00, 0.12, 0.00, "Gone Angels", "Phase IV raid Furioso. Mass Attack; every living raider clashes against it.", "furioso.jpg", ("raid", "roland_phase4", "mass_attack", "ultimate", "heavy_roll", "no_dodge", "bleed", "fragile"), True),
-    CombatCard(ROLAND_SCREAM_ID, "Scream", "S", 6, 21, 2.55, 0.18, 0.00, "The Last Cry", "Triggered once after the Phase IV remnants are broken. Mass Attack that punishes a party which spends all resources on the break.", "furioso.jpg", ("raid", "roland_phase4", "mass_attack", "heavy_roll", "fragile", "control"), True),
-)
-
-# V16 — raid-exclusive Arbiter Zena and Claw Baral pages. Looted identity gear can
-# equip these locked decks, but the equipment itself is never obtainable from rolls.
-COMBAT_CARDS = COMBAT_CARDS + (
-    CombatCard("zena_thin_line", "Thin Line", "S", 1, 8, 1.60, 0.12, 0.16, "Singularity Thread", "Fast Arbiter line pressure. On hit inflicts 2 Fragile and 2 Fairy.", "zena_thin_line.webp", ("raid", "pierce", "fragile", "fairy", "control"), True),
-    CombatCard("zena_line", "Line", "S", 3, 9, 1.5, 0.18, 0.05, "Arbiter Line", "On hit inflicts 3 Fairy and suppresses 2 enemy clash power next clash.", "zena_line.webp", ("raid", "pierce", "fairy", "control", "offence"), True),
-    CombatCard("zena_thick_line", "Thick Line", "S", 5, 10, 2.00, 0.24, Remove-Item -Recurse -Force .git.00, "Execution Line", "Heavy-roll Arbiter execution. Cannot be Dodged, pierces heavy Block and inflicts 4 Fairy plus 2 Fragile.", "zena_thick_line.webp", ("raid", "heavy_roll", "no_dodge", "fairy", "fragile", "finisher"), True),
-    CombatCard("zena_bird_cage", "Bird Cage", "S", 4, 12, 1.50, 0.50, 0.00, "Lock the Cage", "Defensive singularity page. Gains heavy Block; on clash win drains 2 enemy Light and inflicts 3 Fairy.", "zena_bird_cage.webp", ("raid", "block", "control", "fairy"), True),
-    CombatCard("zena_shockwave", "Shockwave", "S", 8, 15, 2.30, 0.18, 0.00, "Arbiter Mass Attack", "Raid mass attack. Every living participant clashes against the same Shockwave one by one. Heavy-roll, anti-Dodge, inflicts Fairy and Fragile.", "zena_shockwave.webp", ("raid", "mass_attack", "ultimate", "heavy_roll", "no_dodge", "fairy", "fragile"), True),
-    CombatCard("baral_consume", "Consume", "S", 3, 9, 2.05, 0.12, 0.05, "Consume", "On hit heals Baral and consumes one layer of enemy defence while inflicting Bleed.", "baral_consume.webp", ("raid", "healing", "bleed", "offence"), True),
-    CombatCard("baral_trail", "Trail", "S", 1, 8, 1.50, 0.05, 0.28, "Predatory Trail", "Fast pursuit page. Successful Dodge restores Light; on hit inflicts 2 Fragile.", "baral_trail.webp", ("raid", "evade", "fragile", "light", "tempo"), True),
-    CombatCard("baral_serum_k", "Serum K", "S", 4, 9, 1.50, 0.46, 0.00, "K Corp Serum", "Regenerative defensive injection. Restores HP, grants Protection, and blocks heavily.", "baral_serum_k.webp", ("raid", "block", "healing", "protection"), True),
-    CombatCard("baral_serum_r", "Serum R", "S", 4, 10, 2.15, 0.10, 0.08, "R Corp Serum", "Overclocks the Claw. Gains extra clash and damage and inflicts Bleed on hit.", "baral_serum_r.webp", ("raid", "offence", "bleed", "heavy_roll"), True),
-    CombatCard("baral_serum_w", "Serum W", "S", 6, 11, 2.30, 0.05, 0.00, "W Corp Serum", "Heavy-roll spatial execution. Cannot be Dodged, pierces Block, inflicts Fragile and deals bonus true damage.", "baral_serum_w.webp", ("raid", "ultimate", "heavy_roll", "no_dodge", "fragile", "finisher"), True),
-    CombatCard("baral_trisereum_cocktail", "Trisereum Cocktail", "S", 9, 9, 2.65, 0.16, 0.00, "Three Serums at Once", "Raid mass attack combining K/R/W serum effects. Every living participant clashes against it; survivors are left under severe status pressure.", "baral_trisereum_cocktail.webp", ("raid", "mass_attack", "ultimate", "heavy_roll", "no_dodge", "bleed", "fragile"), True),
-)
-
-# V18 — Silver Chain / Granhier identity pages.
-COMBAT_CARDS = COMBAT_CARDS + (
-    CombatCard(
-        RITA_UP_ID, "Up...", "S", 5, 20, 2.70, 0.08, 0.00,
-        "The Chain Goes Up",
-        "Requires at least 20 self-Bleed and consumes 20 on use. Heavy roll and cannot be Dodged. Using it switches the Silver Chain rotation to Rush Forward, so Up... cannot return until Rush Forward is used. On a successful hit the victim is fully restrained for the one-shot And Over! follow-up.",
-        "rita_up.png", ("raid", "bleed", "heavy_roll", "no_dodge", "finisher", "rita"), True,
-    ),
-    CombatCard(
-        RITA_AND_OVER_ID, "And Over!", "S", 0, 23, 3.00, 0.10, 0.00,
-        "Over the Shoulder",
-        "Generated after Up... connects. In raids this is a Mass Attack: every surviving raider clashes against the same slam, while the chained victim is unable to roll. Inflicts severe Bleed and Fragile.",
-        "rita_and_over.png", ("raid", "mass_attack", "bleed", "fragile", "heavy_roll", "no_dodge", "rita"), True,
-    ),
-    CombatCard(
-        RITA_RUSH_FORWARD_ID, "Rush Forward", "S", 6, 18, 2.55, 0.12, 0.08,
-        "Blood-Linked Rush",
-        "Requires at least 30 self-Bleed. Heavy rush that scales with Rita's self-Bleed. Using it switches the Silver Chain rotation back to Up.... On hit, all Bleed still carried by Rita is transferred to the victim, then Rita's Bleed is cleared.",
-        "rita_rush_forward.png", ("raid", "bleed", "heavy_roll", "finisher", "rita"), True,
-    ),
-    CombatCard(
-        RITA_EGO_ID, "Manifest E.G.O — Silver Chain", "S", 0, 14, 0.40, 0.35, 0.05,
-        "Silver Chain of King's Row",
-        "Single-use E.G.O manifestation. Restores 15% max HP, refills 4 Light and grants +2 clash/+20% next-hit damage. Any unfinished Up... grab/And Over! follow-up is cancelled on manifestation. Raid Rita manifests automatically below 50% HP instead.",
-        "rita_ego.png", ("manifest", "healing", "setup", "rita", "exhaust"), True,
-    ),
-    CombatCard(
-        GRANHIER_AZURE_FLAME_ID, "Azure Flame", "S", 6, 18, 2.40, 0.14, 0.00,
-        "Flame Beyond Combustion",
-        "Converts every self-Burn stack into persistent Azure Flame (cap 30); the reservoir does not decay. Heavy-roll strike gains capped pressure and deals 3–8% max-HP true damage from the reservoir. If River was killed, only the first successful Azure Flame hit burns away 30% max HP once.",
-        "granhier_azure_flame.gif", ("raid", "burn", "heavy_roll", "ultimate", "granhier"), True,
-    ),
-    CombatCard(
-        GRANHIER_DRAZKHLOR_ID, "Drazk'hlor", "S", 3, 16, 2.05, 0.24, 0.00,
-        "Dragon's Furnace",
-        "Feeds Granhier 5 self-Burn, restores 2 Light, then gains a capped +0–3 clash/+0–30% damage from Burn and Azure Flame. With the full set, Burn is harmless fuel and does not naturally decay.",
-        "granhier_drazkhlor.jpg", ("raid", "burn", "light", "heavy_roll", "granhier"), True,
-    ),
-)
-
-# V19 — Kaysey / Rèxīniú pages. Kaysey pages are locked by White Towel;
-# Rèxīniú pages are S-rank pool pages whose full mechanics awaken with her weapon.
-COMBAT_CARDS = COMBAT_CARDS + (
-    CombatCard("kaysey_take_oath", "Take Oath", "S", 1, 8, 1.72, 0.18, 0.12, "Measured Promise", "Economical Crescendo strike. Bypasses ordinary Dodge, restores Light on hit, builds Elegance quickly and inflicts Bleed + Fragile.", "kaysey_take_oath.png", ("kaysey", "bleed", "offence", "no_dodge"), True),
-    CombatCard("kaysey_solve_minor_crisis", "Solve Minor Crisis", "S", 0, 6, 1.20, 0.24, 0.32, "Composure", "Zero-Light high-Evade setup. Restores Light immediately; a successful Dodge grants a large Elegance burst, more Light and +1 clash next page. Its ordinary Evade was trimmed so Perfect Body, rather than one page, carries the identity.", "kaysey_solve_minor_crisis.png", ("kaysey", "evade", "light", "setup"), True),
-    CombatCard("kaysey_captured_moment", "Captured Moment", "S", 2, 10, 1.95, 0.10, 0.13, "Perfect Timing", "Bypasses ordinary Dodge. On hit inflicts Bleed + Fragile, restores Light and rapidly builds Elegance; gains extra damage after a prior Evade.", "kaysey_captured_moment.png", ("kaysey", "fragile", "offence", "no_dodge"), True),
-    CombatCard("kaysey_mook_workshop", "Mook Workshop", "S", 2, 9, 1.88, 0.27, 0.04, "Borrowed Workshop", "Reliable mixed Slash/guard page that bypasses ordinary Dodge. On hit restores Light, gains Elegance and inflicts Bleed + Fragile.", "kaysey_mook.png", ("kaysey", "slash", "bleed", "block", "no_dodge"), True),
-    CombatCard("kaysey_cut_off", "Cut Off", "S", 3, 12, 2.28, 0.05, 0.07, "Sever the Thread", "Heavy anti-Dodge cut. On hit restores Light, inflicts Bleed + Fragile and suppresses the enemy's next clash while building Elegance.", "kaysey_cut_off.png", ("kaysey", "bleed", "control", "finisher", "no_dodge"), True),
-    CombatCard("kaysey_day_x", "Day X", "S", 4, 16, 2.75, 0.10, 0.05, "The Appointed Day", "High-Elegance anti-Dodge special. Restores Light on hit and inflicts Burn, Bleed and Fragile. Cooldown prevents repeated use.", "kaysey_day_x.png", ("kaysey", "burn", "bleed", "fragile", "finisher", "ultimate", "no_dodge", "heavy_roll"), True),
-    CombatCard("kaysey_maestro", "Maestro", "S", 4, 21, 3.40, 0.12, 0.08, "Crescendo", "Forced immediately at 30 Elegance. Heavy-roll anti-Dodge crescendo; consumes all Elegance, restores momentum and enters a seven-step Desperate sequence (30→0), followed by Envy as the finale.", "kaysey_maestro.png", ("kaysey", "ultimate", "heavy_roll", "finisher", "no_dodge"), True),
-
-    CombatCard("kaysey_take_oath_desperate", "Take Oath — Desperate", "S", 1, 15, 2.55, 0.12, 0.10, "Blood Oath", "Anti-Dodge Desperate strike. Inflicts very high Bleed and Fragile while restoring Light.", "kaysey_take_oath_desperate.png", ("kaysey", "desperate", "bleed", "offence", "no_dodge"), True),
-    CombatCard("kaysey_solve_minor_crisis_desperate", "Solve Minor Crisis — Desperate", "S", 0, 0, 0.00, 0.05, 0.65, "Impossible Step", "Zero-Light pure Evade page. Restores Light immediately, adds +20 percentage points True Evade, and a successful Dodge counterattacks for heavy damage.", "kaysey_solve_minor_crisis_desperate.png", ("kaysey", "desperate", "evade", "pure_evade", "counter", "light"), True),
-    CombatCard("kaysey_captured_moment_desperate", "Captured Moment — Desperate", "S", 2, 17, 2.95, 0.05, 0.14, "Moment Refuses to End", "Bypasses ordinary Dodge. If it loses the clash, it still deals 50% attack damage. On hit inflicts heavy Bleed + Fragile and restores Light.", "kaysey_captured_moment_desperate.png", ("kaysey", "desperate", "fragile", "offence", "no_dodge"), True),
-    CombatCard("kaysey_mook_workshop_desperate", "Mook Workshop — Desperate", "S", 2, 14, 2.05, 0.20, 0.04, "Relentless Workshop", "Anti-Dodge multi-hit. After the main hit it has a 50% chance to repeat, up to three total hits in the SAME action; repeats do not consume Desperation and apply Bleed + Fragile. Restores Light on hit.", "kaysey_mook_desperate.png", ("kaysey", "desperate", "fragile", "multi_hit", "no_dodge"), True),
-    CombatCard("kaysey_cut_off_desperate", "Cut Off — Desperate", "S", 3, 19, 3.15, 0.00, 0.08, "Cut the Last Thread", "Heavy anti-Dodge Desperate execution. Inflicts Bleed, Fragile and -2 clash next action; restores Light on hit.", "kaysey_cut_off_desperate.png", ("kaysey", "desperate", "bleed", "fragile", "control", "finisher", "no_dodge", "heavy_roll"), True),
-    CombatCard("kaysey_envy", "Envy", "S", 3, 19, 3.05, 0.18, 0.10, "Covet the Better Moment", "Desperate finale, not a starting page. After the 30→0 Desperation sequence, Envy is forced before Kaysey returns to normal. Anti-Dodge; copies visible enemy clash momentum and inflicts Fairy, Bleed and Fragile.", "kaysey_envy.png", ("kaysey", "desperate", "fairy", "fragile", "finisher", "no_dodge", "heavy_roll"), True),
-    CombatCard("kaysey_godflame", "Godflame", "S", 5, 22, 3.30, 0.05, 0.00, "Flame Beyond the Page", "Desperate anti-Dodge ultimate. Bypasses Shield, deals capped proportional true damage, inflicts Burn, and locks the victim's weapon-signature page for two actions.", "kaysey_godflame.png", ("kaysey", "desperate", "burn", "ultimate", "heavy_roll", "no_dodge"), True),
-    CombatCard("kaysey_day_x_desperate", "Day X — Desperate", "S", 4, 21, 3.35, 0.08, 0.00, "Nothing After Today", "Heavy anti-Dodge Desperate Day X. Inflicts Burn, Bleed, Fragile and Fairy and restores Light on hit.", "kaysey_day_x_desperate.png", ("kaysey", "desperate", "burn", "bleed", "fragile", "fairy", "ultimate", "heavy_roll", "no_dodge"), True),
-    CombatCard("kaysey_i_will_succeed", "I Will Succeed!", "S", 0, 22, 3.20, 0.20, 0.10, "Refuse the Ending", "Forced on the action after Kaysey survives lethal damage in Desperate form. Costs no Light, bypasses ordinary Dodge and restores momentum.", "kaysey_i_will_succeed.png", ("kaysey", "desperate", "finisher", "heavy_roll", "no_dodge"), True),
-
-    CombatCard("rexiniu_big_things", "Yeah, I Like Big Things", "S", 1, 8, 1.20, 0.24, 0.00, "Heavy Reload", "Draw 2 pages, reload ranged pages, and load extra Fragile/Burn rounds. Rèxīniú uses this to feed her cannonblade.", "rexiniu_big_things.png", ("reload", "draw", "light", "thumb", "rexiniu")),
-    CombatCard("rexiniu_dragging_force", "Dragging Force", "S", 3, 12, 2.05, 0.12, 0.00, "Rhino Drag", "Rèxīniú-exclusive ranged signature. Detonates the entire Dancing Magazine, then gains its ordinary ammunition bonus. Spends one Rhino Mark for +4 clash/+45% page damage; the second spent Mark loads the enhanced Ballistic Round. Cooldown 4.", "rexiniu_dragging_force.png", ("ranged", "burn", "thumb", "rexiniu", "offence"), True),
-    CombatCard("rexiniu_come_lets_dance", "Come, Let's Dance!", "S", 2, 8, 1.20, 0.26, 0.00, "Thumb Formation — Dancing Magazine", "Universal Thumb page for current and future identities. Consumes up to 6 loaded rounds and stores each as 2 Dancing rounds. The next page that spends bullets detonates the entire bank on that SAME attack: +1 clash per 3 banked rounds (max +8), +5% damage per banked round (max +120%), and banked Fragile/Burn payload resolves at 1.5x strength. Cooldown 3.", "rexiniu_come_lets_dance.png", ("setup", "ammo_bank", "draw", "thumb")),
-
-    # Distorted Kaysey raid pages: memory pressure rather than player loot pages.
-    CombatCard("kaysey_memory_locket", "Memory Locket", "S", 3, 14, 1.95, 0.34, 0.12, "Memory of What Was", "Distortion page. Inflicts Fairy and reduces the target's next clash.", "distorted_kaysey_intro.png", ("raid", "kaysey_distorted", "fairy", "control"), True),
-    CombatCard("kaysey_postpunk_memory", "Memory of the Postpunk World", "S", 4, 16, 2.30, 0.14, 0.06, "A World That Stayed", "Distortion page. Inflicts Burn, Bleed and Fragile in one heavy recollection.", "distorted_kaysey_intro.png", ("raid", "kaysey_distorted", "burn", "bleed", "fragile", "heavy_roll"), True),
-    CombatCard("kaysey_static_recollection", "Static Recollection", "S", 2, 13, 1.75, 0.25, 0.10, "White Noise", "Distortion control page. Drains Light and inflicts Fragile.", "distorted_kaysey_intro.png", ("raid", "kaysey_distorted", "control", "fragile"), True),
-    CombatCard("kaysey_false_refrain", "False Refrain", "S", 5, 17, 2.50, 0.10, 0.00, "Refrain", "A violent repeated memory. Inflicts Bleed/Fairy and stores damage for the next Distorted page.", "distorted_kaysey_intro.png", ("raid", "kaysey_distorted", "bleed", "fairy", "finisher"), True),
-    CombatCard("kaysey_memory_feedback", "Memory Feedback", "S", 3, 15, 2.10, 0.22, 0.08, "Feedback Loop", "Reflective distortion pressure: gain Protection and inflict Burn on hit.", "distorted_kaysey_intro.png", ("raid", "kaysey_distorted", "burn", "protection"), True),
-    CombatCard("kaysey_memory_collapse", "Memory Collapse", "S", 7, 20, 2.85, 0.10, 0.00, "Everything at Once", "Phase-two Mass Attack. Every living target clashes against the same collapsing memory and suffers multiple statuses on hit.", "distorted_kaysey_intro.png", ("raid", "kaysey_distorted", "mass_attack", "ultimate", "heavy_roll", "no_dodge", "burn", "bleed", "fragile"), True),
-)
-
-# V20 — Charge archetypes adapted from W Corp, Cane Office and R Corp.
-COMBAT_CARDS = COMBAT_CARDS + (
-    # W Corp — B rank.
-    CombatCard("energy_cycle", "Energy Cycle", "B", 0, 3, 1.05, 0.08, 0.00, "Cycle the Battery", "Gain 3 Charge. On hit restore 1 Light. Cheap generator used to start W Corp rotations.", "energy_cycle.jpg", ("charge", "charge_gain", "light", "offence")),
-    CombatCard("rewind", "Rewind", "B", 1, 5, 1.18, 0.18, 0.16, "Rewind Current", "Gain 4 Charge. On hit recover a small amount of HP. A flexible generator with defence.", "rewind.jpg", ("charge", "charge_gain", "healing", "evade", "block")),
-    CombatCard("leap", "Leap", "B", 1, 5, 1.20, 0.04, 0.12, "Temporal Leap", "If 3 Charge is available, spend 3 to draw 2 pages and gain +1 clash next action. Otherwise functions as a light mobile attack.", "leap.jpg", ("charge", "charge_spend", "draw", "evade")),
-    CombatCard("dimensional_rift", "Dimensional Rift", "B", 2, 7, 1.45, 0.08, 0.00, "Open the Rift", "Gain 6 Charge. Reliable mid-cost generator for Rip Space and expensive Charge pages.", "dimensional_rift.jpg", ("charge", "charge_gain", "offence")),
-    CombatCard("ripple", "Ripple", "B", 3, 8, 1.65, 0.06, 0.18, "Charged Ripple", "Spend 3 Charge to gain +3 clash and +25% damage. On hit suppress the enemy by 2 clash next action.", "ripple.jpg", ("charge", "charge_spend", "control", "evade", "offence")),
-    CombatCard("overcharge", "Overcharge", "B", 3, 10, 1.90, 0.18, 0.00, "Unsafe Overcharge", "Gain 10 Charge immediately. The next action suffers -2 clash from overload. Strong generator with a real tempo cost.", "overcharge.jpg", ("charge", "charge_gain", "heavy_roll", "offence")),
-    CombatCard("rip_space", "Rip Space", "B", 2, 8, 1.65, 0.02, 0.02, "Rip Space", "Rosa-exclusive. Normally requires 10 Charge. If an S-rank fighter equips Rosa's Legendary WARP Gloves, capacity/reserve become 20: at 20 Charge Rip Space gains +11 clash/+160% page damage, Heavy Roll, anti-Evade, and 30-point Block penetration. Otherwise it spends all Charge for +8 clash/+110% page damage and 20-point Block penetration. Draw 2.", "rip_space.jpg", ("charge", "charge_spend", "finisher", "ultimate", "no_dodge"), True),
-
-    # Cane Office — A rank Legendary identities.
-    CombatCard("energy_shield", "Energy Shield", "A", 1, 6, 1.12, 0.38, 0.00, "Charge Barrier", "Gain 3 Charge. If the page loses its clash, gain 1 additional Charge. Strong defensive generator.", "energy_shield.jpg", ("charge", "charge_gain", "block")),
-    CombatCard("energy_conversion", "Energy Conversion", "A", 1, 6, 1.28, 0.04, 0.00, "Convert Charge", "Spend 4 Charge to restore 3 Light. On hit draw 1 page. Auto-battle uses it when Light is actually needed.", "energy_conversion.jpg", ("charge", "charge_spend", "light", "draw", "offence")),
-    CombatCard("absorb_impact", "Absorb Impact", "A", 2, 8, 1.55, 0.32, 0.00, "Impact Battery", "Gain 6 Charge. If the user blocks at least 25% of the incoming hit, also gains a small Guard Shield.", "absorb_impact.jpg", ("charge", "charge_gain", "block", "shield")),
-    CombatCard("golden_opportunity", "A Golden Opportunity!", "A", 2, 8, 1.45, 0.12, 0.22, "Golden Opportunity", "Gain 5 Charge. A successful Dodge gains 2 more Charge and stores +10% damage for the next attack.", "golden_opportunity.jpg", ("charge", "charge_gain", "evade", "setup")),
-    CombatCard("ready_up", "Ready Up!", "A", 2, 8, 1.40, 0.34, 0.10, "Ready the Office", "Spend 2 Charge to gain 1 Protection and a 5% Guard Shield. A compact defensive Charge sink.", "ready_up.jpg", ("charge", "charge_spend", "block", "protection", "shield", "support")),
-    CombatCard("devastating_thrash", "Devastating Thrash", "A", 3, 10, 1.90, 0.10, 0.00, "Devastating Thrash", "Bada-exclusive. Normally spends 4 Charge for +2 clash/+30% damage and 2 Fragile. At S rank with Bada's Legendary identity, requires/spends 20 Charge for +8 clash/+100% page damage, anti-Evade and 25-point Block penetration. Cooldown 3.", "devastating_thrash.jpg", ("charge", "charge_spend", "fragile", "finisher"), True),
-    CombatCard("uncanny_strike", "Uncanny Strike", "A", 2, 10, 1.78, 0.20, 0.00, "Uncanny Strike", "Martina-exclusive. Normally spends up to 6 Charge in 2-Charge bursts. At S rank with Martina's Legendary identity, requires/spends 20 Charge for +7 clash/+90% page damage, anti-Evade and 22-point Block penetration; its impact true-damage scaling uses all 20 spent Charge. Cooldown 3.", "uncanny_strike.jpg", ("charge", "charge_spend", "bleed", "finisher"), True),
-    CombatCard("energy_beam", "Energy Beam", "A", 4, 13, 2.38, 0.04, 0.00, "Energy Beam", "Nemo-exclusive Heavy Roll. Normally spends 2 Charge for +2 clash/+20% page damage and -2 enemy clash. At S rank with Nemo's Legendary identity, requires/spends 20 Charge for +9 clash/+120% page damage, anti-Evade and 30-point Block penetration. Cooldown 4.", "energy_beam.jpg", ("charge", "charge_spend", "heavy_roll", "pierce", "finisher", "no_dodge"), True),
-
-    # R Corp — S-rank Legendary pages. Ranged Rabbit pages also use global ammunition.
-    CombatCard("r_graze_the_grass", "Graze the Grass", "S", 0, 6, 1.15, 0.20, 0.00, "Graze the Grass", "Restore 1 Light and gain 3 Charge. The basic Triple-R economy page.", "graze_the_grass.jpg", ("charge", "charge_gain", "light", "block")),
-    CombatCard("r_quick_suppression", "Quick Suppression", "S", 2, 9, 1.72, 0.04, 0.17, "Quick Suppression", "Gain 5 Charge. On hit inflict 3 Bleed. Rabbit-compatible and cooldown 2 to prevent permanent spam.", "quick_suppression.jpg", ("charge", "charge_gain", "bleed", "evade", "offence")),
-    CombatCard("r_bulky_impact", "Bulky Impact", "S", 2, 9, 1.68, 0.34, 0.00, "Bulky Impact", "Gain 5 Charge. At 11+ Charge, also gain a 5% Guard Shield.", "bulky_impact.jpg", ("charge", "charge_gain", "block", "shield")),
-    CombatCard("r_concentration", "Concentration", "S", 3, 11, 1.88, 0.26, 0.00, "Concentration", "Gain 8 Charge and store +1 clash for the next action. Core 20-Charge setup.", "concentration.jpg", ("charge", "charge_gain", "block", "setup")),
-    CombatCard("r_rapid_gashes", "Rapid Gashes", "S", 4, 12, 2.22, 0.18, 0.00, "Rapid Gashes", "Common S-rank page. No Charge requirement. For every additional Rapid Gashes copy across your live deck zones, this page gains +1 clash and +15% damage (max 3 extra copies). Clone prioritizes Rapid Gashes when available, enabling a dedicated copy-scaling build. On hit inflicts 3 Bleed.", "rapid_gashes.jpg", ("bleed", "offence", "clone_synergy")),
-    CombatCard("r_clone", "Clone", "S", 1, 5, 0.95, 0.24, 0.00, "Clone", "Copy the highest-cost non-Clone page currently in hand into the draw pile, then draw 1 page. Exhausts after use.", "clone.jpg", ("charge", "draw", "setup", "exhaust")),
-    CombatCard("r_concentrated_fire", "Concentrated Fire", "S", 2, 10, 1.82, 0.16, 0.00, "Concentrated Fire", "Ranged. Uses 2 ammunition. At 11+ Charge gains +1 clash and +10% damage.", "concentrated_fire.jpg", ("ranged", "charge", "offence")),
-    CombatCard("r_pinpoint_shot", "Pinpoint Shot", "S", 3, 13, 2.28, 0.00, 0.00, "Pinpoint Shot", "Ranged Heavy Roll. Uses 3 ammunition; at 11+ Charge gains +2 clash and inflicts 3 Bleed. Cooldown 3.", "pinpoint_shot.jpg", ("ranged", "charge", "bleed", "heavy_roll", "finisher")),
-    CombatCard("r_battle_command", "Battle Command", "S", 3, 10, 1.72, 0.28, 0.00, "Battle Command", "At 11+ Charge, grant +1 clash and +10% damage to the next action. Nikolai/R Corp relay passives handle squad-wide raid support separately.", "battle_command.jpg", ("charge", "block", "support")),
-    CombatCard("r_feral_knives", "Feral Knives", "S", 6, 17, 2.90, 0.05, 0.00, "Feral Knives", "Myo-exclusive. Requires 20 Charge. Heavy anti-Dodge execution that spends 10 Charge, inflicts 7 Bleed and deals bonus true damage. Cooldown 5.", "feral_knives.jpg", ("charge", "charge_spend", "bleed", "heavy_roll", "ultimate", "no_dodge", "finisher"), True),
-    CombatCard("r_mind_crush", "Mind Crush", "S", 6, 17, 2.85, 0.08, 0.00, "Mind Crush", "Rudolph-exclusive. Requires 20 Charge; spends 10 Charge for +4 clash and heavy true damage/control. Cooldown 5.", "mind_crush.jpg", ("charge", "charge_spend", "heavy_roll", "ultimate", "control", "no_dodge"), True),
-    CombatCard("r_ground_crash", "Ground Crash", "S", 6, 18, 3.00, 0.12, 0.00, "Ground Crash", "Maxim-exclusive. Requires and spends 20 Charge for +10 clash, huge Heavy-Roll damage and Guard penetration. Cooldown 5.", "ground_crash.jpg", ("charge", "charge_spend", "heavy_roll", "ultimate", "finisher", "no_dodge"), True),
-    CombatCard("r_disposal", "Disposal", "S", 5, 18, 3.05, 0.04, 0.00, "Disposal", "Nikolai-exclusive. Requires 20 Charge and does not consume it. At 50% enemy HP or lower the page deals ×1.70 damage. Nikolai marks a target only after landing 3 attacks on that same target; marked targets take +25% direct page damage from all attackers and Disposal adds 10% rank-reference true damage. Ignores 35 percentage points of Block. Cooldown 5.", "disposal.jpg", ("charge", "heavy_roll", "ultimate", "finisher", "no_dodge"), True),
-)
-
-CARDS_BY_ID = {card.card_id: card for card in COMBAT_CARDS}
-CARDS_BY_NORMALISED_NAME = {
-    re.sub(r"[^a-z0-9]", "", card.name.lower()): card for card in COMBAT_CARDS
-}
-
-AMAMIYA_BITE_CARD = CombatCard(
-    AMAMIYA_BITE_CARD_ID, "Bite", "E", 0, 1, 0.30, 0.10, 0.08,
-    "Training Dummy Bite", "Training-only page. Amanmiya uses Bite every scene.",
-    "amanmiya_bite.png", ("training", "offence"), True,
-)
-AMAMIYA_YOU_DIE_CARD = CombatCard(
-    AMAMIYA_YOU_DIE_CARD_ID, "You Die", "S", 0, 99, 10.0, 0.0, 0.0,
-    "???", "Developer training event.",
-    "amanmiya_you_die.jpg", ("training", "secret", "ultimate", "heavy_roll", "no_dodge"), True,
-)
-CARDS_BY_ID[AMAMIYA_BITE_CARD_ID] = AMAMIYA_BITE_CARD
-CARDS_BY_ID[AMAMIYA_YOU_DIE_CARD_ID] = AMAMIYA_YOU_DIE_CARD
-
-# Internal fallback action. It is deliberately NOT part of COMBAT_CARDS, the card
-# browser, a saved deck, or a reshuffle. A fighter who cannot afford anything catches
-# their breath instead of magically importing Evade (or another starter page) from a
-# completely unrelated deck.
-SYSTEM_REST_CARD = CombatCard(
-    "system_catch_breath", "Catch Breath", "E", 0, -2, 0.0, 0.25, 0.10,
-    "No Affordable Page",
-    "Generated only when no page in the fighter's real hand can be afforded. Restore 2 Light and defend; this action never enters any deck pile.",
-    "__system_catch_breath__.png", ("rest", "block", "light"), True,
-)
-CARDS_BY_ID[SYSTEM_REST_CARD.card_id] = SYSTEM_REST_CARD
-
-SYSTEM_LOCKED_CARD = CombatCard(
-    "system_dice_locked", "Chained — Action Skipped", "E", 0, -99, 0.0, 0.0, 0.0,
-    "Dice Locked",
-    "The fighter is restrained and skips this action. No page is played, no Light is spent, and no deck zone is changed.",
-    "__system_dice_locked__.png", ("rest",), True,
-)
-CARDS_BY_ID[SYSTEM_LOCKED_CARD.card_id] = SYSTEM_LOCKED_CARD
-
 
 def signature_card_rarity(card_id: str) -> Optional[str]:
     rarities = [w.rarity for w in WEAPONS if w.unique_card_id == card_id]
@@ -2222,405 +625,6 @@ def combat_page_selection_weight(card: CombatCard) -> float:
     return max(0.05, weight)
 
 
-DEFAULT_E_DECK = (
-    "prepared_mind",
-    "set_fire",
-    "i_can_cook_anything",
-    "rampage",
-    "preparation",
-)
-
-
-@dataclass(frozen=True)
-class WeaponItem:
-    weapon_id: str
-    name: str
-    rank: str
-    rarity: str
-    damage_multiplier: float
-    clash_bonus: int
-    passive_name: str
-    passive_description: str
-    unique_card_id: Optional[str] = None
-
-
-@dataclass(frozen=True)
-class OutfitItem:
-    outfit_id: str
-    name: str
-    rank: str
-    rarity: str
-    block_percent: float
-    dodge_percent: float
-    passive_name: str
-    passive_description: str
-    max_hp_bonus_percent: float = 0.0
-    bonus_hp_healable: bool = True
-
-
-GEAR_RARITY_WEIGHTS = {
-    "Common": 55,
-    "Rare": 27,
-    "Very Rare": 12,
-    "Legendary": 5,
-    "Mythic": 1,
-}
-
-WEAPONS = (
-    WeaponItem("office_baton", "Office-Issue Baton", "E", "Common", 1.03, 0, "First Assignment", "The first damaging hit in a battle deals 5% more damage."),
-    WeaponItem("rusted_pipe", "Rusted Backstreet Pipe", "E", "Common", 1.06, -1, "Ugly Momentum", "Deals 8% more damage to targets below 40% HP."),
-    WeaponItem("bent_kitchen_knife", "Bent Kitchen Knife", "E", "Common", 1.04, 0, "Improvised Edge", "Healing pages deal 8% more damage and restore 8% more HP."),
-    WeaponItem("old_revolver", "Old Office Revolver", "E", "Rare", 1.07, 1, "Opening Shot", "The first attack each battle gains 20% damage and +1 clash power."),
-    WeaponItem("backstreet_axe", "Backstreet Fire Axe", "E", "Very Rare", 1.10, 0, "Desperate Chop", "Below 50% HP, offensive pages deal 15% more damage."),
-    WeaponItem("workshop_knife", "Cheap Workshop Knife", "E", "Rare", 1.04, 1, "Serrated Edge", "25% chance for offensive hits to inflict 1 Bleed."),
-    WeaponItem("zwei_training_blade", "Zwei Training Blade", "D", "Common", 1.08, 1, "Guarded Form", "Block cards gain 5% additional block."),
-    WeaponItem("workshop_spear", "Workshop Practice Spear", "D", "Common", 1.09, 1, "Measured Thrust", "Pierce pages deal 8% more damage."),
-    WeaponItem("iron_brotherhood_fists", "Iron Brotherhood Fists", "D", "Rare", 1.11, 0, "Guard Breaker", "Pages with Block also deal 10% more damage."),
-    WeaponItem("rats_shiv", "Rats' Lucky Shiv", "D", "Very Rare", 1.12, 1, "Dirty Cut", "Offensive hits have a 35% chance to inflict 1 Bleed."),
-    WeaponItem("molar_scrap_cleaver", "Molar Scrap Cleaver", "D", "Rare", 1.11, 0, "Best Choice", "Whenever a card is discarded, the next attack gains 10% damage."),
-    WeaponItem("stray_dog_gauntlets", "Stray Dog Gauntlets", "D", "Rare", 1.13, 0, "Solar Plexus", "Bleed cards deal 8% more direct damage."),
-    WeaponItem("hook_office_shiv", "Hook Office Shiv", "C", "Common", 1.15, 1, "Open Wound", "Bleed inflicted by cards is increased by 1."),
-    WeaponItem("dawn_office_longsword", "Dawn Office Longsword", "C", "Rare", 1.16, 2, "Dawn Kindling", "The first Burn page each battle inflicts 2 additional Burn."),
-    WeaponItem("gaze_office_spear", "Gaze Office Spear", "C", "Rare", 1.14, 2, "Measured Reach", "Gain +1 clash power against damaged opponents."),
-    WeaponItem("full_stop_rifle", "Full-Stop Office Rifle", "C", "Very Rare", 1.18, 2, "Concentrated Fire", "The first three offensive pages gain 15% damage."),
-    WeaponItem("workshop_carbine", "Workshop Carbine", "C", "Very Rare", 1.18, 1, "Opening Volley", "The first two attacks each battle gain 15% damage."),
-    WeaponItem("sayo_katana", "Sayo's Kurokumo Katana", "C", "Very Rare", 1.19, 2, "Dark Cloud", "Slash pages inflict 1 additional Bleed and deal 10% more damage to bleeding targets."),
-    WeaponItem("oscar_wedge_spear", "Oscar's Wedge Spear", "C", "Very Rare", 1.20, 3, "Piercer", "Pierce pages gain 10% damage; drawing a page grants +1 clash power next clash."),
-    WeaponItem("hanafuda_loaded_deck", "Hanafuda's Loaded Deck", "C", "Legendary", 1.21, 3, "Stacked Odds", "Every discarded page stores +8% damage. Every third discard restores 1 Light. Adds Sakura as a signature sixth page.", "sakura"),
-    WeaponItem("salvador_stigma_blade", "Salvador's Stigma Blade", "C", "Legendary", 1.27, 3, "Veteran Stigma", "Burn pages inflict 1 extra Burn and deal 12% more damage. Adds Crack of the Dawn as a sixth card.", "crack_of_the_dawn"),
-    WeaponItem("jikan_rusted_chain", "Jikan's Rusted Chain", "C", "Legendary", 1.25, 3, "Blood-Linked Chain", "Bleed pages deal 15% more damage. Self-inflicted Bleed damage is reduced by 35%. Adds Now Die as a sixth card.", "now_die"),
-    WeaponItem("liu_flame_gauntlets", "Liu Flame Gauntlets", "B", "Rare", 1.19, 1, "Stigma Heat", "Burn cards inflict 1 additional Burn."),
-    WeaponItem("shi_assassin_blade", "Shi Assassin Blade", "B", "Very Rare", 1.22, 2, "Overbreathing", "Below 50% HP, gain 10% damage and 5% dodge."),
-    WeaponItem("w_charge_blade", "W Corp Charge Blade", "B", "Very Rare", 1.24, 3, "WARP Charge Circuit", "Charge capacity 10. Charge pages gain +6% damage; successful Dodge gains 1 Charge. Built to use the new global Charge resource rather than a one-off damage flag."),
-    WeaponItem("yujin_sword", "Yujin's Sword and Eyes", "B", "Legendary", 1.30, 3, "Eye of Death / Boundary Access", "Pages costing 4+ Light gain +1 clash and +10% direct page damage. Adds Boundary of Death as a permanent sixth card; the Exhausted Shi coat supplies the separate low-HP engine.", "boundary_of_death"),
-    WeaponItem("bamboo_kim_blade", "Bamboo-Hatted Kim's Blade", "B", "Legendary", 1.31, 5, "Swordplay of the Homeland", "Slash pages gain 15% damage and inflict 1 additional Bleed. Adds Yield My Flesh as a sixth page.", "yield_my_flesh"),
-    WeaponItem("philip_waxen_pinion", "Philip's Waxen Pinion", "B", "Legendary", 1.28, 4, "Unstable E.G.O", "Burn pages inflict 2 additional Burn. Adds Blazing Strike as a sixth page.", "blazing_strike"),
-    WeaponItem("mei_iron_gauntlets", "Mei's Iron-Mountain Gauntlets", "B", "Legendary", 1.27, 4, "Fervent Palm", "Burn pages deal 15% more direct damage and inflict 1 additional Burn. Adds Tiěshānkào.", "tieshankao"),
-    WeaponItem("lowell_liu_sword", "Lowell's Liu Sword", "B", "Legendary", 1.29, 4, "Never Retreat", "Every third consecutively different page stores 1 Flame Momentum. The next Burn-tagged page consumes 1 Momentum for +25% page damage. Adds Forming Storm.", "forming_storm"),
-    WeaponItem("dong_hwan_cleaver", "Dong-hwan's Grade 1 Cleaver", "B", "Legendary", 1.31, 5, "Scarlet Pursuit", "Bleed pages gain 12% damage. Every successful Dodge stores Pursuit; the next Bleed page consumes it for +2 clash and +20% damage per charge. Adds Disgorge Innards.", "disgorge_innards"),
-    WeaponItem("boris_steel_knuckles", "Boris's Steel Knuckles", "B", "Legendary", 1.35, 6, "Blunt Mastery", "Block pages deal 25% more damage. Discipline consumes the entire magazine: +1 clash per 2 consumed rounds (max +6), +8% page damage per round (max +96%), then detonates 3% target rank-reference HP per round (max 30%) while releasing the Fragile/Burn ammunition payload. Dancing Magazine rounds also keep their universal Dance bonus.", "discipline"),
-    WeaponItem("kalo_sottocapo_rifle", "Kalo's Sottocapo Rifle", "B", "Legendary", 1.34, 5, "Pierce Mastery", "Ranged pages deal 25% more damage; Reload and Bayonet Combat load extra Fragile/Burn rounds. Adds Kalo's exclusive Summary Judgment; Focus Fire and Suppressing Shot remain universal A-rank pages.", "summary_judgment"),
-    WeaponItem("luvrias_mage_staff", "Strongest Mage's Staff", "S", "Mythic", 1.43, 6, "Arcane Reservoir", "Raises max Light and strengthens Concept conversion when paired with The Strongest Mage outfit. Every three converted status stacks restore 1 Light. Adds Concept of Nullification plus Hopefull Tomorrow; the staff by itself does NOT grant status immunity.", "concept_of_nullification"),
-    # A-rank build-defining equipment.
-    WeaponItem("index_proselyte_blade", "Index Proselyte Blade", "A", "Rare", 1.28, 4, "Grace of the Prescript", "Singleton pages gain 12% damage. Every third different page restores 1 Light, giving the early Index package a real economy engine."),
-    WeaponItem("liu_section1_gauntlets", "Liu Section 1 Gauntlets", "A", "Rare", 1.26, 3, "Scorching Sequence", "Burn pages inflict 1 extra Burn after another Burn page was used consecutively."),
-    WeaponItem("night_awl_stiletto", "Night Awl Stiletto", "A", "Very Rare", 1.29, 4, "Piercing Tempo", "Pierce pages deal 12% more damage and gain +1 clash against Fragile targets."),
-    WeaponItem("udjat_jamadhar", "Udjat Jamadhar", "A", "Very Rare", 1.29, 4, "Haboob Edge", "Protection gained also stores +8% damage for the next hit. Adds The Udjat.", "the_udjat"),
-    WeaponItem("chun_dragon_gauntlet", "Chun's Dragon Gauntlet", "A", "Very Rare", 1.31, 4, "Dragon Ember", "Burn pages inflict 1 extra Burn; expensive Burn pages gain 10% damage. Adds Flaming Dragon Fist.", "flaming_dragon_fist"),
-    WeaponItem("miris_dragon_gauntlet", "Miris' Dragon Gauntlet", "A", "Legendary", 1.38, 6, "Coordinated Flame", "Burn pages inflict 2 extra Burn and deal 15% more damage against burning targets. Adds Flaming Dragon Fist.", "flaming_dragon_fist"),
-    WeaponItem("bayard_breakthrough_spear", "Bayard's Breakthrough Spear", "A", "Legendary", 1.39, 6, "Offensive Position", "While self-inflicted Fragile is present, gain +2 clash and +18% damage. Adds Ready Position.", "ready_position"),
-    WeaponItem("allen_stiletto", "Allen's Stiletto", "A", "Legendary", 1.36, 6, "Chink in One's Armour", "Pierce pages ignore 10% Block; against Fragile targets gain +15% damage. Adds Stiletto.", "stiletto"),
-    WeaponItem("hubert_proxy_gauntlets", "Hubert's Proxy Gauntlets", "A", "Legendary", 1.39, 6, "Breaking Pressure", "Against defensive pages gain +1 clash (translation of defensive dice losing Power). Singleton attacks also ignore 12% Block. Decapitation is generated only after Blade Unlocked.", "decapitation"),
-    WeaponItem("esther_proxy_blade", "Esther's Prescript Blade", "A", "Legendary", 1.39, 6, "Raging Torrent", "Every fourth unique page used draws 1 page. Castigation is generated only after Blade Unlocked and suppresses the opposing clash by 12.", "castigation"),
-    WeaponItem("irina_policy_case", "Irina's Policy Case", "A", "Legendary", 1.34, 5, "Premium Settlement", "Each discard stores +10% damage; every second discard restores 1 Light. Adds Multi-party Compensation.", "multi_party_compensation"),
-    WeaponItem("mikazuki_battleship", "The Mikazuki", "S", "Mythic", 1.40, 6, "Fleet Doctrine", "Ranged pages gain 12% damage. Discarding pages loads a steadier broadside: each discarded page stores +6% ranged damage (capped at +30%), and every second discard restores 1 Light. With Wokou Sonae Admiral's Outfit, discards also build guard. Raises max Light by 6, starting Light by 3 and regeneration by 1. Adds ALL HANDS ON DECK.", "all_hands_on_deck"),
-    WeaponItem("ammy_golden_lining", "Golden Lining", "S", "Mythic", 1.40, 6, "Seven Analysis", "Opponent pages generate Analysis: +1 for a new page, +2 when they repeat one, up to 10. Every Analysis grants +2% critical chance. Adds the alternating Sheut Dual Stance page.", "ammy_stance"),
-    WeaponItem(AGNA_WEAPON_ID, "Omnimorph Hexagrams", "S", "Mythic", 1.42, 4, "Thirty Hexagrams", "Locks Agna to her improved Hana arsenal. Every Hexagram converts 1% of ordinary defence into unpierceable True Armour, capped at 30%. At 15, lost clashes still deal one-third attack damage. At 30, the strengthened Hollow Point is generated and prioritised.", AGNA_HOLLOW_POINT_ID),
-    WeaponItem(ZENA_WEAPON_ID, "Zena's Arbiter Arsenal", "S", "Mythic", 1.48, 7, "Arbiter of the Head", "Raid-exclusive. Locks the battle deck to Thin Line, Line, Thick Line, Bird Cage and Shockwave.", None),
-    WeaponItem(BARAL_WEAPON_ID, "Baral's Claw Arm", "S", "Mythic", 1.45, 6, "Executioner of the Head", "Raid-exclusive. Locks the deck to Consume, Trail and Serum K/R/W plus Trisereum Cocktail. Serum W has a 5-action cooldown; Serum pages are intentionally lower-clash than other raid ultimates but gain sustain, status pressure and Heavy Roll floors.", None),
-    WeaponItem(RITA_WEAPON_ID, "Silver Chain of King's Row", "S", "Mythic", 1.48, 7, "Capo dei Capi — Silver Chain", "Raid-exclusive. Does NOT lock the deck. Upgrades the three Rusted Chain pages (Want a Taste of this Chain?, Head-to-Head, Now Die) and all Thumb pages, allowing a dedicated Bleed build or a dedicated Thumb build. Full set heals 1.5% max HP each completed action, resists 75% of Bleed damage and turns self-Bleed into clash/damage momentum. Up... requires/consumes 20 self-Bleed and then locks itself until the 30-Bleed Rush Forward is used; Rush Forward then rotates back to Up....", RITA_UP_ID),
-    WeaponItem(GRANHIER_WEAPON_ID, "Granhier's Dragon Claw", "S", "Mythic", 1.47, 6, "Azure Dragon Furnace", "Raid-exclusive. The Dragon Claw upgrades B-rank Liu pages into controlled S-rank techniques. The full set is immune to Burn and converts it into persistent Azure Flame; fuel bonuses are capped instead of scaling explosively. Adds Drazk'hlor and Azure Flame.", GRANHIER_DRAZKHLOR_ID),
-    WeaponItem("hana_judgement_blade", "Hana Judgement Blade", "A", "Rare", 1.24, 3, "Official Assessment", "Gain +1 clash power for every two rank tiers above the opponent."),
-    WeaponItem("purple_tear_replica", "Purple Tear Replica", "A", "Very Rare", 1.23, 3, "Adaptive Stance", "Exact passive: +5% direct page damage, +3 percentage points Block and +3 percentage points Dodge on every clash."),
-    WeaponItem("durandal", "Silencing Gloves", "S", "Mythic", 1.47, 7, "The Black Silence's Arsenal", "Locks the battle deck to all nine Workshop/Durandal pages. Raises max Light by 5, starting Light by 3 and regeneration by 1. After all nine pages are used, Furioso is generated and receives overwhelming selection priority.", "furioso"),
-    WeaponItem("claw_execution_blade", "Claw Execution Blade", "S", "Legendary", 1.41, 4, "Serum-Coated Edge", "Below 35% enemy HP gain +1 clash and +15% damage; below 20% HP the damage bonus becomes +30%. A direct execution passive that now has an actual S-rank payoff instead of filler text."),
-    WeaponItem("blue_reverb_scythe", "Blue Reverberation's Scythe", "S", "Legendary", 1.38, 6, "Resonance", "Each consecutively different page builds +1 Vibration (max 6). Preludio/Trails build an additional stack; Trails gains another stack on successful Dodge. Resonate consumes up to 5 for +1 clash/+8% page damage each. Adds Final Impromptu.", "final_impromptu"),
-    WeaponItem("purple_tear_odachi", "The Purple Tear's Odachi", "S", "Mythic", 1.49, 8, "Four Stances", "Locks the user into alternating Offensive and Defensive five-page decks. Raises max Light by 5, starting Light by 3 and regeneration by 1; each stance swap restores 3 Light. Adds Mirage Storm as a high-priority signature page.", "mirage_storm"),
-    WeaponItem("binah_pillar", "Binah's Degraded Pillar", "S", "Mythic", 1.49, 8, "Arbiter Arsenal", "Locks the deck to Binah's five Degraded singularity pages. Raises max Light by 4, starting Light by 2 and regeneration by 1. Pillar is a heavy-roll priority finisher; Fairy and Chain control enemy Light.", None),
-    WeaponItem("xiao_iron_lotus_blade", "Xiao's Iron Lotus Blade", "S", "Mythic", 1.49, 8, "Nine Sons of the Dragon", "Xiao now uses an editable S-rank Burn deck. Raises max Light by 5, starting Light by 3 and regeneration by 1. Manifest E.G.O receives transformation priority; after use her E.G.O pages enter circulation without overwriting the saved custom deck.", None),
-    WeaponItem("yan_distorted_blade", "Distorted Yan's Prescript Blade", "S", "Legendary", 1.42, 7, "Prescript Distortion", "Light/control pages gain 15% damage and Yan pages gain +1 clash. Adds Distorted Blade.", "distorted_blade"),
-    WeaponItem("olivier_hana_gloves", "Olivier's Hana Gloves", "S", "Legendary", 1.38, 6, "Twelve Fixers / Four Trigrams", "Passively cycles Geon, Gon, Gam and Ri each clash. Adds True Trigram Formation.", "true_trigram_formation"),
-    WeaponItem("harold_hana_spear", "Harold's Hana Spear", "S", "Very Rare", 1.34, 5, "Four Trigrams", "Passively cycles Geon, Gon, Gam and Ri each clash. Adds True Trigram Formation.", "true_trigram_formation"),
-    WeaponItem("hana_section3_blade", "Hana Section 3 Blade", "S", "Rare", 1.31, 4, "Four Trigrams", "Passively cycles Geon, Gon, Gam and Ri each clash. Adds True Trigram Formation.", "true_trigram_formation"),
-    WeaponItem("elena_blood_blade", "Elena's Blood-red Night Blade", "S", "Legendary", 1.39, 6, "Blood-red Night", "Healing from attacks is 25% stronger and Bleed pages deal +12% damage. Adds Bloodspreading.", "bloodspreading"),
-    WeaponItem("tanya_wolf_gauntlets", "Tanya's Wolf Gauntlets", "S", "Legendary", 1.42, 6, "Guts", "Blunt/offensive pages gain +12% damage; below 50% HP gain +2 clash. Adds Pitch Black Pulverizer.", "pitch_black_pulverizer"),
-    WeaponItem("mimicry", "Mimicry", "S", "Mythic", 1.51, 8, "The Red Mist", "Locks the five-card deck to Kali's exclusive pages. Raises max Light by 4, starting Light by 2 and regeneration by 1. Great Split: Vertical is a heavy-roll signature; Manifest E.G.O is generated after enough clashes and unlocks the high-priority Great Split: Horizontal.", "great_split_vertical_red_mist"),
-)
-
-OUTFITS = (
-    OutfitItem("threadbare_office_suit", "Threadbare Office Suit", "E", "Common", 0.10, 0.06, "Office Habit", "The first clash each battle gains +1 power."),
-    OutfitItem("patched_backstreet_coat", "Patched Backstreet Coat", "E", "Common", 0.14, 0.04, "Hidden Padding", "Start battle with a 2% Guard Shield."),
-    OutfitItem("rats_hoodie", "Rats' Oversized Hoodie", "E", "Common", 0.08, 0.12, "Cornered Rat", "Below 50% HP, gain another 6% dodge."),
-    OutfitItem("office_vest", "Second-Hand Office Vest", "E", "Rare", 0.16, 0.08, "Spare Plates", "Start battle with a 3% Guard Shield."),
-    OutfitItem("street_acrobat_coat", "Street Acrobat Coat", "E", "Very Rare", 0.08, 0.20, "Landing Practice", "A successful dodge restores 1 Light and grants +1 clash next clash."),
-    OutfitItem("runner_clothes", "Backstreet Runner Clothes", "E", "Rare", 0.06, 0.14, "Keep Moving", "After a successful dodge, restore 1 Light."),
-    OutfitItem("zwei_trainee_uniform", "Zwei Trainee Uniform", "D", "Common", 0.18, 0.08, "Hold the Line", "Gaining Protection also grants a 2% Guard Shield."),
-    OutfitItem("iron_brotherhood_plate", "Iron Brotherhood Plate", "D", "Common", 0.24, 0.05, "Heavy Frame", "Incoming direct damage is reduced by 5%."),
-    OutfitItem("yun_office_coat", "Yun Office Coat", "D", "Rare", 0.16, 0.14, "Cheap Insurance", "The first hit received each battle is reduced by 20%."),
-    OutfitItem("molar_gambler_jacket", "Molar Gambler Jacket", "D", "Very Rare", 0.14, 0.20, "Loaded Sleeve", "The first discard each clash draws 1 replacement page."),
-    OutfitItem("zwei_patrol_coat", "Zwei Patrol Coat", "D", "Very Rare", 0.28, 0.10, "Patrol Formation", "Protection stacks reduce 12% damage each instead of 10%."),
-    OutfitItem("molar_office_jacket", "Molar Office Jacket", "D", "Rare", 0.12, 0.16, "Margin", "Discarding the last card in hand restores 1 Light."),
-    OutfitItem("stray_dog_leathers", "Stray Dog Leathers", "D", "Rare", 0.20, 0.08, "Tough Hide", "Bleed damage received is reduced by 20%."),
-    OutfitItem("hook_fixers_harness", "Hook Fixer's Harness", "C", "Common", 0.18, 0.18, "Predatory Footwork", "Gain 5% dodge against bleeding targets."),
-    OutfitItem("dawn_office_uniform", "Dawn Office Uniform", "C", "Rare", 0.24, 0.14, "Ember Discipline", "Burn tick damage uses the standard per-stack formula; Burn received is reduced by 15%."),
-    OutfitItem("workshop_plated_coat", "Workshop-Plated Coat", "C", "Rare", 0.25, 0.08, "Layered Plates", "Shield gained is increased by 20%."),
-    OutfitItem("full_stop_tactical_coat", "Full-Stop Tactical Coat", "C", "Very Rare", 0.22, 0.20, "Prepared Position", "The first two hits received each battle are reduced by 12%."),
-    OutfitItem("gaze_tactical_suit", "Gaze Tactical Suit", "C", "Very Rare", 0.20, 0.20, "Read the Motion", "After losing a clash, gain +1 clash power next clash."),
-    OutfitItem("sayo_kurokumo_robe", "Sayo's Kurokumo Robe", "C", "Very Rare", 0.22, 0.24, "Dark-Cloud Flow", "Slash and Bleed pages gain 5% dodge; Bleed inflicted is increased by 1 while above 50% HP."),
-    OutfitItem("hanafuda_gambler_suit", "Hanafuda's Gambler Suit", "C", "Legendary", 0.24, 0.28, "Best Choice / Margin", "Best Choice: each discard stores +6% damage and gives +1 clash this same action per discarded page (max +2). Margin: if the hand empties, queue a fresh hand after the clash and restore 2 Light."),
-    OutfitItem("salvador_veteran_coat", "Salvador's Dawn Office Coat", "C", "Legendary", 0.30, 0.16, "Veteran of the Dawn", "Burn pages keep normal per-stack tick damage. Against burning targets, gain +1 clash power; Salvador still increases Burn mainly by adding stacks."),
-    OutfitItem("jikan_chain_coat", "Jikan's Rusted Chain Coat", "C", "Legendary", 0.26, 0.18, "Pain Is Momentum", "Self-inflicted Bleed damage is reduced by 35%. While bleeding, gain +1 clash power and 10% Bleed-page damage."),
-    OutfitItem("liu_combat_uniform", "Liu Combat Uniform", "B", "Rare", 0.30, 0.18, "Fireproof Weave", "Burn damage received is reduced by 30%; Burn-tagged pages deal 15% more direct page damage. Stored Burn ticks keep the global per-stack formula."),
-    OutfitItem("shi_section_coat", "Shi Section Coat", "B", "Very Rare", 0.22, 0.30, "Desperate Focus", "Gain 25% battle-only max HP that cannot be healed. Below 50% HP, gain another 7% dodge.", 0.25, False),
-    OutfitItem("w_corp_insulated_suit", "W Corp Insulated Suit", "B", "Very Rare", 0.28, 0.22, "Dimensional Buffer", "The first successful hit received each battle is reduced by 25%."),
-    OutfitItem("bamboo_kim_robe", "Bamboo-Hatted Kim's Robe", "B", "Legendary", 0.30, 0.30, "Unrelenting / Swordplay", "Slash pages gain +2 clash power. Once per battle, a lethal direct hit leaves the wearer at 1 HP."),
-    OutfitItem("philip_ego_garb", "Philip's Unstable E.G.O Garb", "B", "Legendary", 0.32, 0.24, "Feather Shield / Searing Sword", "Take 25% less Burn damage. When directly hit, inflict 1 Burn on the attacker; Burn pages inflict 1 extra Burn."),
-    OutfitItem("mei_liu_uniform", "Mei's Liu Section 2 Uniform", "B", "Legendary", 0.34, 0.24, "Remain Vigilant in Peace", "Start with 1 Protection. Burn tick damage uses the standard per-stack formula; at full Light gain +1 clash power."),
-    OutfitItem("lowell_liu_coat", "Lowell's Liu Section 2 Coat", "B", "Legendary", 0.36, 0.22, "Firm as a Great Mountain", "Start with 2 Protection. Every fourth clash grants 1 Protection and makes the next Burn page inflict 2 extra Burn."),
-    OutfitItem("dong_hwan_coat", "Dong-hwan's Grade 1 Coat", "B", "Legendary", 0.24, 0.38, "Rupture Footwork", "Dedicated evade/Bleed style. Gain +8% Dodge against bleeding targets. Successful Dodges inflict 2 Bleed, store Pursuit, and every second successful Dodge restores 1 Light."),
-    OutfitItem("boris_capo_coat", "Boris's Capo Coat", "B", "Legendary", 0.42, 0.17, "Grit / Respiration", "Reduce direct damage by 10%. If Light reaches 0, restore 2 Light at the next clash."),
-    OutfitItem("kalo_sottocapo_coat", "Kalo's Sottocapo Coat", "B", "Legendary", 0.37, 0.28, "Stay Calm / Ammunition Command", "Reload effects restore one extra ranged page. Every second ranged hit inflicts 2 Bleed; Kalo's Summary Judgment restores 2 Light after firing and his Focus Fire still restores 1."),
-    OutfitItem("luvrias_strongest_mage", "The Strongest Mage", "S", "Mythic", 0.38, 0.22, "Absolute Status Nullification", "The outfit grants immunity to Burn, Bleed, Fragile and Fairy. Attempted negative statuses become Concepts with a modest Guard Shield. The staff upgrades the conversion economy; outfit-only builds do not receive Arcane Reservoir Light refunds."),
-    # A-rank build-defining outfits.
-    OutfitItem("index_proselyte_mantle", "Index Proselyte Mantle", "A", "Rare", 0.30, 0.24, "Prescript Rhythm", "If the five-card deck is Singleton, gain +1 clash power every third clash and draw 1 extra page at battle start."),
-    OutfitItem("liu_section1_uniform", "Liu Section 1 Uniform", "A", "Rare", 0.32, 0.24, "Combustion Drill", "Burn tick damage uses the standard per-stack formula; using a 4+ Light Burn page grants 1 Protection."),
-    OutfitItem("mirae_insurer_suit", "Mirae Insurer Suit", "A", "Very Rare", 0.30, 0.28, "Insurance Benefits", "After losing a clash, restore 1 Light. Discarding a page grants 5% Block next clash."),
-    OutfitItem("udjat_desert_mantle", "Udjat Desert Mantle", "A", "Very Rare", 0.38, 0.24, "Hawk's Eye / Haboob", "Protection stacks reduce 13% damage each. On clash loss, gain 1 Protection for the next hit."),
-    OutfitItem("chun_liu_uniform", "Chun's Liu Section 1 Uniform", "A", "Very Rare", 0.33, 0.28, "Intensifying Flame", "Burn pages keep normal per-stack tick damage. At 6+ Burn on the enemy, gain +1 clash power; Chun retains stack/direct-damage synergy."),
-    OutfitItem("miris_liu_uniform", "Miris' Liu Section 1 Uniform", "A", "Legendary", 0.36, 0.28, "Fervent Command", "Burn pages keep normal per-stack tick damage. Clash wins with Burn pages add 1 extra Burn and restore 1 Light every second win; against 6+ Burn, gain +1 clash."),
-    OutfitItem("bayard_office_coat", "Bayard's Office Coat", "A", "Legendary", 0.34, 0.26, "Readied Position", "While suffering Fragile, gain +2 clash power and +20% damage. Clash wins remove 1 self Fragile and grant 1 Protection."),
-    OutfitItem("allen_night_awl_coat", "Allen's Night Awl Coat", "A", "Legendary", 0.28, 0.36, "Mercy / Stiletto", "Against Fragile targets, gain +2 clash power and 12% damage. Successful dodges inflict 1 Fragile and prime +12% next-hit damage."),
-    OutfitItem("hubert_proxy_coat", "Hubert's Proxy Coat", "A", "Legendary", 0.37, 0.24, "Locked Potential", "After using six unique pages in a Singleton deck, enter Blade Unlocked and gain permanent +1 clash power. This unlocks Decapitation."),
-    OutfitItem("esther_proxy_coat", "Esther's Proxy Coat", "A", "Legendary", 0.35, 0.30, "Locked Potential / Raging Torrent", "After six unique pages in a Singleton deck, enter Blade Unlocked (+1 clash). Every fourth unique page used draws 1 page; Castigation becomes available after unlocking."),
-    OutfitItem("irina_executive_suit", "Irina's Mirae Executive Suit", "A", "Legendary", 0.32, 0.30, "Policy Form / Insurance Benefits", "Losing a clash restores 1 Light. Every third discard removes 1 Burn or Bleed from self and draws 1 page."),
-    OutfitItem("wokou_sonae_admiral", "Wokou Sonae Admiral's Outfit", "S", "Mythic", 0.40, 0.34, "Abyssal Vanguard", "A sustained ranged/discard stance instead of a glass cannon. Winning a clash grants +25% damage to that hit, +1 clash next clash, and ranged wins create a 3% Guard Shield. Losing only causes 2 self-Burn; every second loss restores 1 Light. Burn decays twice as fast. With The Mikazuki, each discarded page also stores +3% Block next clash."),
-    OutfitItem("ammy_sheut_attire", "Sheut Founder's Attire", "S", "Mythic", 0.42, 0.22, "Improvement / Sheut Spirit", "Ammy identity is immune to Ranged-page damage and on-hit payloads through ultrasonic ears, even in mixed gear. Udjat and Seven pages are rebuilt at S-rank power. Losing a clash grants 1 𓂀 Sheut Spirit (max 5); each stack adds 4% Block and 5% reduction against true/shield-bypassing damage. Analysis Counterattack forges 1 Mang ring per use, max 3."),
-    OutfitItem(AGNA_OUTFIT_ID, "The Norweigian Etiquette", "S", "Mythic", 0.42, 0.02, "Norwegian Etiquette", "Extremely Block-heavy armour with almost no Evade. The outfit alone does not grant Hexagrams, improved Hana pages, Thorns or Hollow Point; those mechanics require Omnimorph Hexagrams as the equipped weapon."),
-    OutfitItem(ZENA_OUTFIT_ID, "Zena's Arbiter Attire", "S", "Mythic", 0.42, 0.24, "The Head's Authority", "Raid-exclusive. The first negative status each battle is erased. While the enemy has Fairy, gain +1 clash and 10% damage. The outfit is control-oriented rather than raw damage armour."),
-    OutfitItem(BARAL_OUTFIT_ID, "Baral's Execution Suit", "S", "Mythic", 0.41, 0.26, "Claw Reinforcement", "Raid-exclusive. Direct hits are reduced by 8%. Serum K healing is 25% stronger; using any Serum restores 1 Light once per action. The suit rewards rotating serums instead of repeatedly fishing Serum W."),
-    OutfitItem(RITA_OUTFIT_ID, "Rita's Silver Chain E.G.O", "S", "Mythic", 0.40, 0.20, "Silver Chain Body", "Raid-exclusive. Bleed damage is reduced and self-Bleed becomes offensive momentum; the full Rita set reaches 75% Bleed resistance and 1.5% max-HP passive recovery each completed action."),
-    OutfitItem(GRANHIER_OUTFIT_ID, "Granhier's Azure Dragon Form", "S", "Mythic", 0.39, 0.18, "Dragon Beyond Flame", "Raid-exclusive. Strong Burn resistance and dragon pressure; with Granhier's Claw, Burn becomes harmless non-decaying fuel and can be crystallised into Azure Flame."),
-    OutfitItem("hana_officer_uniform", "Hana Officer Uniform", "A", "Rare", 0.34, 0.22, "Rank Authority", "Gain 5% damage and block against lower-rank opponents."),
-    OutfitItem("k_corp_regenerator_coat", "K Corp Regenerator Coat", "A", "Very Rare", 0.30, 0.20, "Ampule Feed", "All healing received is increased by 30%."),
-    OutfitItem("yujin_exhausted_coat", "Yujin's Exhausted Coat", "B", "Legendary", 0.26, 0.34, "Kizuna / Overbreathing", "Gain 50% battle-only max HP that cannot be healed. Below 50% HP, gain +2 clash, +20% damage and +8% dodge. After using a 4+ Light page, refund 2 Light.", 0.50, False),
-    OutfitItem("red_mist_coat", "Red Mist's Coat", "S", "Mythic", 0.42, 0.30, "The Strongest / Retaliate", "The Red Mist gains +2 clash and +15% damage below 50% HP. After Manifest E.G.O, gain another +2 clash, +20% damage, and 10% healing effectiveness."),
-    OutfitItem("arbiter_attire", "Arbiter Attire", "S", "Mythic", 0.42, 0.28, "Incomplete Arbiter", "Locks Binah to her five Degraded pages. The first negative status is ignored; Fairy and control pages gain enhanced S-rank pressure."),
-    OutfitItem("blue_reverb_attire", "Blue Reverberation's Attire", "S", "Legendary", 0.36, 0.36, "Blue Reverberation", "Blue Reverberation identity is immune to Ranged-page damage and on-hit payloads, even in mixed gear. Each consecutively different page builds 1 Vibration (max 6); every third different page also restores 1 Light."),
-    OutfitItem("purple_tear_coat", "Purple Tear's Coat", "S", "Mythic", 0.42, 0.42, "Stance Switching", "Offensive stance gains +2 clash/+15% damage; Defensive stance gains +12% Block/+10% Dodge. Stance swaps every four clashes and the Odachi restores Light on each swap."),
-    OutfitItem("xiao_iron_lotus_ego", "Xiao's Iron Lotus E.G.O", "S", "Mythic", 0.40, 0.30, "Fervor / Pu Lao", "After E.G.O manifests, Burn pages inflict +2 Burn, gain +15% damage against burning targets, and every third Burn-page win restores 1 Light."),
-    OutfitItem("yan_distorted_attire", "Distorted Yan's Attire", "S", "Legendary", 0.40, 0.30, "Prescript's Will", "Whenever the opponent repeats a page, gain +1 clash next clash; every second repeat restores 1 Light and every third stores +12% next-hit damage."),
-    OutfitItem("olivier_hana_suit", "Olivier's Hana Suit", "S", "Legendary", 0.42, 0.30, "Four Trigrams", "Cycles a Trigram each clash. Formation pages gain stronger Trigram effects; Geon/Gon/Gam/Ri each support a different combat plan."),
-    OutfitItem("harold_hana_suit", "Harold's Hana Suit", "S", "Very Rare", 0.40, 0.28, "Four Trigrams", "Cycles a Trigram each clash and strengthens Hana pages matching the current formation."),
-    OutfitItem("hana_section3_suit", "Hana Section 3 Suit", "S", "Rare", 0.37, 0.26, "Four Trigrams", "Cycles Geon, Gon, Gam and Ri passively during battle."),
-    OutfitItem("elena_bloodred_dress", "Elena's Blood-red Night Attire", "S", "Legendary", 0.34, 0.34, "Bloodfiend Regeneration", "Successful damaging hits heal 2% max HP; healing pages are 20% stronger. At 8+ enemy Bleed gain +2 clash."),
-    OutfitItem("tanya_lheure_du_loup", "Tanya's L'heure du Loup Attire", "S", "Legendary", 0.40, 0.30, "Guts / Overspeed", "Below 50% HP gain +2 clash, +20% damage and +8% Dodge. Losing a clash grants +1 clash next clash rather than a defensive collapse."),
-    OutfitItem("black_silence_suit", "Black Silence Suit", "S", "Mythic", 0.34, 0.38, "Perception Blocking Mask", "Different-page chains gain tempo; every fourth consecutive different page restores 1 Light and stores +25% damage. Furioso gains an additional 10% damage with the full set."),
-)
-
-# V20 Charge equipment identities.
-WEAPONS = WEAPONS + (
-    WeaponItem("rose_warp_blade", "Rosa's WARP Gloves", "B", "Legendary", 1.31, 5, "Quantum Routing", "Charge capacity 10 normally. At S rank the Legendary identity masters to 20 Charge and reserves all 20 for an empowered Rip Space. Charge generators of 3+ gain +1 Charge. Adds Rip Space.", "rip_space"),
-    WeaponItem("sen_warp_spear", "Sen's WARP Spear", "B", "Very Rare", 1.25, 4, "Dimensional Sections", "Charge pages gain +8% damage. At 8+ Charge, Pierce pages gain +1 clash."),
-    WeaponItem("lesti_warp_cleaver", "Lesti's WARP Cleaver", "B", "Very Rare", 1.25, 4, "Refraction", "Successful Dodge gains 1 Charge; Charge spenders gain +8% damage."),
-    WeaponItem("nemo_cane_cannon", "Nemo's Patent Cannon", "A", "Legendary", 1.38, 6, "Energy Discharge", "Charge capacity 10 normally; at S rank capacity becomes 20 and auto-battle reserves 20 for the empowered Energy Beam. Emergency Resuscitation can still consume stored Charge as a lethal save. Adds Energy Beam.", "energy_beam"),
-    WeaponItem("martina_cane_spear", "Martina's Contract Spear", "A", "Legendary", 1.38, 6, "Heavy-hearted Forte", "Charge capacity 10 normally; at S rank capacity becomes 20 and auto-battle reserves 20 for empowered Uncanny Strike. Clash wins with Charge pages gain +1 Charge. Adds Uncanny Strike.", "uncanny_strike"),
-    WeaponItem("bada_cane_gauntlets", "Bada's Notary Gauntlets", "A", "Legendary", 1.39, 6, "Force Field", "Charge capacity 10 normally; at S rank capacity becomes 20 and auto-battle reserves 20 for empowered Devastating Thrash. Spending 4+ Charge gives 1 Protection and +5% next Block. Adds Devastating Thrash.", "devastating_thrash"),
-    WeaponItem("myo_rabbit_blades", "Myo's Rabbit Blades", "S", "Legendary", 1.43, 7, "Rabbit Augmentation", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +1 clash on offensive pages and +8% damage. Adds Feral Knives.", "r_feral_knives"),
-    WeaponItem("maxim_rhino_gauntlets", "Maxim's Rhino Gauntlets", "S", "Legendary", 1.43, 7, "Maximum Crash", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +6% Block; at 20 Charge gain +10% damage. Adds Ground Crash.", "r_ground_crash"),
-    WeaponItem("rudolph_reindeer_blade", "Rudolph's Reindeer Blade", "S", "Legendary", 1.43, 7, "Reindeer Treatment", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +1 clash; losing a clash while above 11 Charge stores +10% next-hit damage. Adds Mind Crush.", "r_mind_crush"),
-    WeaponItem(NIKOLAI_WEAPON_ID, "Nikolai's Command Saber", "S", "Mythic", 1.46, 7, "The Commander / Finishing Touch", "Rollable Mythic. Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +1 clash and +10% damage. Finishing Touch marks an enemy only after Nikolai lands 3 attacks on that same target; while marked, all direct page damage from any attacker is amplified by 25% against it. Adds Disposal.", "r_disposal"),
-)
-OUTFITS = OUTFITS + (
-    OutfitItem("w_cleanup_suit", "W Corp Cleanup Suit", "B", "Rare", 0.26, 0.16, "WARP Stabilizer", "Charge capacity 10. At 6+ Charge gain +4% Block and +4% Dodge."),
-    OutfitItem("rose_warp_suit", "Rosa's W Corp Suit", "B", "Legendary", 0.30, 0.19, "Refraction Harness", "At 8+ Charge gain +5% Dodge and reduce direct damage by 4%."),
-    OutfitItem("sen_warp_suit", "Sen's W Corp Suit", "B", "Very Rare", 0.29, 0.16, "Section Stabilizer", "At 8+ Charge gain +5% Block."),
-    OutfitItem("lesti_warp_suit", "Lesti's W Corp Suit", "B", "Very Rare", 0.25, 0.20, "Quick Refraction", "Successful Dodge gains 1 Charge, once per action."),
-    OutfitItem("nemo_cane_suit", "Nemo's Cane Office Suit", "A", "Legendary", 0.38, 0.10, "Emergency Resuscitation Protocol", "At lethal damage, once per battle spend all Charge; each Charge restores 1.5% max HP, minimum 8%. At 6+ Charge gain +5% Block."),
-    OutfitItem("martina_cane_suit", "Martina's Cane Office Suit", "A", "Legendary", 0.34, 0.14, "Charged Shield", "If Charge was gained this action, store +5% Block for the next clash. At 6+ Charge gain +4% direct-damage reduction."),
-    OutfitItem("bada_cane_suit", "Bada's Cane Office Suit", "A", "Legendary", 0.36, 0.10, "Force Field", "Spending Charge grants a 2% Guard Shield per Charge spent, up to 12% per action."),
-    OutfitItem("myo_rabbit_suit", "Myo's Rabbit Team Suit", "S", "Legendary", 0.34, 0.20, "Rabbit Procedure", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +5% Dodge and +5% critical chance."),
-    OutfitItem("maxim_rhino_suit", "Maxim's Rhino Team Suit", "S", "Legendary", 0.44, 0.02, "Rhino Procedure", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +8% Block and 5% direct-damage reduction."),
-    OutfitItem("rudolph_reindeer_suit", "Rudolph's Reindeer Team Suit", "S", "Legendary", 0.38, 0.12, "Reindeer Procedure", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +1 clash after losing a clash and +5% damage."),
-    OutfitItem(NIKOLAI_OUTFIT_ID, "Nikolai's Commander Suit", "S", "Mythic", 0.40, 0.14, "The Commander", "Rollable Mythic. Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge, Nikolai gains +1 clash/+8% damage; in raids every living ally gains +5% next-hit damage each third round while she remains charged. Finishing Touch requires 3 landed attacks on one target."),
-)
-
-# V19 raid/Mythic equipment.
-WEAPONS = WEAPONS + (
-    WeaponItem(KAYSEY_WEAPON_ID, "White Towel", "S", "Mythic", 1.50, 8, "Crescendo", "Locks Kaysey's five-page identity deck. Hits/Evades build Elegance; at 30, Maestro is forced. Maestro starts the 30→0 Desperation sequence at 5 Desperation per action, grants +20% True Evade, and forces Envy only after the seven desperate steps. Kaysey mixes Bleed/Fragile pressure with strong Light recovery.", KAYSEY_MAESTRO_ID),
-    WeaponItem(KAYSEY_DISTORTED_WEAPON_ID, "Distorted Memory Core", "S", "Mythic", 1.42, 6, "Broken Recollection", "Encounter-only Distorted Kaysey memory engine."),
-    WeaponItem(REXINIU_WEAPON_ID, "Devastation Gunblade", "S", "Mythic", 1.43, 6, "North Capo Ballistics", "Starts with 2 Rhino Marks and extra ammunition. Dragging Force spends one Mark; spending the second loads a Ballistic Round and awakens Shin + Mang for the rest of battle. Shin grants defensive reinforcement, Mang improves critical/ranged pressure. Adds the exclusive Dragging Force page.", "rexiniu_dragging_force"),
-)
-OUTFITS = OUTFITS + (
-    OutfitItem(KAYSEY_OUTFIT_ID, "Perfect Body", "S", "Mythic", 0.40, 0.40, "Impossible Crescendo", "With White Towel, half of total Evade becomes True Evade that remains valid against anti-Dodge pages. Desperate form adds +20 percentage points True Evade; Solve Minor Crisis — Desperate can temporarily push it higher, still capped at 70%."),
-    OutfitItem(KAYSEY_DISTORTED_OUTFIT_ID, "Distorted Kaysey Shell", "S", "Mythic", 0.44, 0.18, "Memory Husk", "Encounter-only distortion shell built for a long group fight."),
-    OutfitItem(REXINIU_OUTFIT_ID, "Rèxīniú North Capo 3rd Division Coat", "S", "Mythic", 0.42, 0.00, "Rhino Doctrine — Shin / Mang", "0% ordinary Evade and 50% Burn resistance. When Devastation Gunblade awakens Shin/Mang, the coat amplifies Shin to +8% Block / 8% direct-damage reduction and Mang to +8% critical chance / +15% ranged damage. Without the coat, the awakened weapon still grants smaller Shin/Mang bonuses."),
-)
-
-WEAPONS = WEAPONS + (
-    WeaponItem(AMAMIYA_DEV_WEAPON_ID, "Tenkohime Fox-Fang Claws [DEV]", "S", "Mythic", 1.00, 0, "Training Bite", "Developer-only training weapon. Not rollable or unlockable; used only by Amanmiya no Chihaya Tenkohime. Bite is forced every scene."),
-)
-OUTFITS = OUTFITS + (
-    OutfitItem(AMAMIYA_DEV_OUTFIT_ID, "Tenkohime Shrine Attire [DEV]", "S", "Mythic", 0.20, 0.10, "Fox Training Shell", "Developer-only cute fox shrine attire for the Amanmiya training dummy. It has no hidden player reward and cannot appear in gear rolls."),
-)
-
-WEAPONS_BY_ID = {item.weapon_id: item for item in WEAPONS}
-OUTFITS_BY_ID = {item.outfit_id: item for item in OUTFITS}
-
-RARITY_SORT_ORDER = {"Common": 0, "Rare": 1, "Very Rare": 2, "Legendary": 3, "Mythic": 4}
-
-# These identity sets are loot-only. Admin grant commands still work, but normal and
-# Unique Ticket rolls cannot produce them.
-RAID_ONLY_WEAPON_IDS = frozenset({
-    RED_MIST_WEAPON_ID, BLACK_SILENCE_WEAPON_ID, PURPLE_TEAR_WEAPON_ID, BINAH_WEAPON_ID,
-    XIAO_WEAPON_ID, ZENA_WEAPON_ID, BARAL_WEAPON_ID, RITA_WEAPON_ID, GRANHIER_WEAPON_ID, KAYSEY_WEAPON_ID, KAYSEY_DISTORTED_WEAPON_ID,
-})
-RAID_ONLY_OUTFIT_IDS = frozenset({
-    RED_MIST_OUTFIT_ID, BLACK_SILENCE_OUTFIT_ID, "purple_tear_coat", "arbiter_attire",
-    "xiao_iron_lotus_ego", ZENA_OUTFIT_ID, BARAL_OUTFIT_ID, RITA_OUTFIT_ID, GRANHIER_OUTFIT_ID, KAYSEY_OUTFIT_ID, KAYSEY_DISTORTED_OUTFIT_ID,
-})
-DEV_ONLY_WEAPON_IDS = frozenset({AMAMIYA_DEV_WEAPON_ID})
-DEV_ONLY_OUTFIT_IDS = frozenset({AMAMIYA_DEV_OUTFIT_ID})
-NON_ROLLABLE_WEAPON_IDS = RAID_ONLY_WEAPON_IDS | DEV_ONLY_WEAPON_IDS
-NON_ROLLABLE_OUTFIT_IDS = RAID_ONLY_OUTFIT_IDS | DEV_ONLY_OUTFIT_IDS
-
-@dataclass(frozen=True)
-class RaidBossSpec:
-    key: str
-    name: str
-    weapon_id: str
-    outfit_id: str
-    deck: Tuple[str, ...]
-    max_hp: int
-    loot_weapon_id: str
-    loot_outfit_id: str
-    mass_signature_id: Optional[str] = None
-    phase_two_ratio: Optional[float] = None
-    phase_two_name: Optional[str] = None
-    damage_scale: float = 1.0
-    phase_two_filename: Optional[str] = None
-
-@dataclass(frozen=True)
-class RaidDefinition:
-    key: str
-    title: str
-    announcement: str
-    bosses: Tuple[RaidBossSpec, ...]
-    intro_filename: Optional[str] = None
-
-@dataclass(frozen=True)
-class PvENPCSpec:
-    key: str
-    name: str
-    rank: str
-    weapon_id: str
-    outfit_id: str
-    deck: Tuple[str, ...]
-    max_hp: int
-    xp_reward: int
-    pool_tickets: int
-    unique_tickets: int = 0
-    unlock_deck: bool = True
-    training_dummy: bool = False
-
-
-PVE_NPCS: Dict[str, PvENPCSpec] = {
-    "amanmiya_training": PvENPCSpec("amanmiya_training", "Amanmiya no Chihaya Tenkohime — Training Dummy", "E", AMAMIYA_DEV_WEAPON_ID, AMAMIYA_DEV_OUTFIT_ID, (AMAMIYA_BITE_CARD_ID,), 100_000, 0, 0, 0, False, True),
-    "finn": PvENPCSpec("finn", "Finn — Yun Office Rookie", "E", "office_baton", "threadbare_office_suit", FINN_GREY_DECK, 300, 450, 2),
-    "olga": PvENPCSpec("olga", "Olga — Molar Office", "D", "molar_scrap_cleaver", "molar_office_jacket", ("daring_decision", "wait_up", "loosen_up", "scratch_that", "brawl"), 850, 850, 3),
-    "sayo": PvENPCSpec("sayo", "Sayo — Kurokumo Clan", "C", "sayo_katana", "sayo_kurokumo_robe", ("sharpened_blade", "clean_up", "head_to_head", "mangle", "to_overcome_crisis"), 2_100, 1_450, 4),
-    "rose": PvENPCSpec("rose", "Rosa — W Corp Cleanup Captain", "B", "rose_warp_blade", "rose_warp_suit", ("energy_cycle", "dimensional_rift", "rewind", "ripple", "leap"), 6_000, 2_500, 6),
-    "kalo": PvENPCSpec("kalo", "Kalo — Thumb Sottocapo", "B", "kalo_sottocapo_rifle", "kalo_sottocapo_coat", ("reload", "le_regole", "shock_round", "bayonet_combat", "focus_fire"), 8_500, 3_100, 7),
-    "boris": PvENPCSpec("boris", "Boris — Thumb Capo", "B", "boris_steel_knuckles", "boris_capo_coat", ("reload", "le_regole", "shock_round", "bayonet_combat", "tieshankao"), 10_500, 3_300, 7),
-    "nemo": PvENPCSpec("nemo", "Nemo — Cane Office", "A", "nemo_cane_cannon", "nemo_cane_suit", ("energy_shield", "energy_conversion", "absorb_impact", "golden_opportunity", "ready_up"), 16_000, 4_200, 8, 1),
-    "proselyte": PvENPCSpec("proselyte", "Index Proselyte", "A", "index_proselyte_blade", "index_proselyte_mantle", ("multislash", "somber_procuration", "execute", "binding_chains", "will_of_the_prescript"), 20_000, 4_600, 8),
-    "esther": PvENPCSpec("esther", "Esther — Index Proxy", "A", "esther_proxy_blade", "esther_proxy_coat", ("multislash", "somber_procuration", "execute", "binding_chains", "will_of_the_prescript"), 28_000, 5_200, 9, 1),
-    "myo": PvENPCSpec("myo", "Myo — Rabbit Team Captain", "S", "myo_rabbit_blades", "myo_rabbit_suit", ("r_graze_the_grass", "r_quick_suppression", "r_concentration", "r_bulky_impact", "r_rapid_gashes"), 46_000, 7_500, 12, 1),
-}
-PVE_ALIASES = {"rose":"rose","rosa":"rose","nemo":"nemo","myo":"myo","finn":"finn","olga":"olga","sayo":"sayo","warp":"rose","cane":"nemo","rabbit":"myo","kalo":"kalo","boris":"boris","thumb":"kalo","proselyte":"proselyte","index":"proselyte","esther":"esther","amanmiya":"amanmiya_training","amamiya":"amanmiya_training","dummy":"amanmiya_training","training":"amanmiya_training"}
-
-
-RAID_DEFINITIONS: Dict[str, RaidDefinition] = {
-    "head": RaidDefinition(
-        "head", "TABOO OF THE HEAD — EXECUTION ORDER",
-        "This server has broken a Taboo of the Head. **Zena, an Arbiter, and Baral, a Claw, have been dispatched to erase everyone present.** The Head grants five minutes before execution begins.",
-        (
-            RaidBossSpec("zena", "Zena — Arbiter", ZENA_WEAPON_ID, ZENA_OUTFIT_ID, ZENA_LOCKED_DECK, 360_000, ZENA_WEAPON_ID, ZENA_OUTFIT_ID, "zena_shockwave", damage_scale=0.80),
-            RaidBossSpec("baral", "Baral — Claw", BARAL_WEAPON_ID, BARAL_OUTFIT_ID, BARAL_LOCKED_DECK, 360_000, BARAL_WEAPON_ID, BARAL_OUTFIT_ID, "baral_trisereum_cocktail", damage_scale=0.72),
-        ),
-        "zena_baral_intro.jpg",
-    ),
-    "red_mist": RaidDefinition(
-        "red_mist", "THE RED MIST",
-        "A red haze has swallowed the district. **The Red Mist has entered the area.** Anyone seeking Mimicry and the Red Mist's Coat has five minutes to assemble.",
-        (RaidBossSpec("red_mist", "The Red Mist", RED_MIST_WEAPON_ID, RED_MIST_OUTFIT_ID, RED_MIST_LOCKED_DECK, 950_000, RED_MIST_WEAPON_ID, RED_MIST_OUTFIT_ID, None, 0.55, "Manifest E.G.O — The Red Mist"),),
-        "red_mist_intro.png",
-    ),
-    "black_silence": RaidDefinition(
-        "black_silence", "THE BLACK SILENCE",
-        "The channel has gone quiet. **The Black Silence is here.** Nine Workshop weapons answer the gloves; Furioso waits at the end of the rotation.",
-        (RaidBossSpec("black_silence", "The Black Silence", BLACK_SILENCE_WEAPON_ID, BLACK_SILENCE_OUTFIT_ID, BLACK_SILENCE_LOCKED_DECK, 1_250_000, BLACK_SILENCE_WEAPON_ID, BLACK_SILENCE_OUTFIT_ID),),
-        "black_silence_intro.webp",
-    ),
-    "purple_tear": RaidDefinition(
-        "purple_tear", "THE PURPLE TEAR",
-        "Space folds across the district. **The Purple Tear has opened a path here.** Her stance will keep changing until either the raid party or the Tear is gone.",
-        (RaidBossSpec("purple_tear", "The Purple Tear", PURPLE_TEAR_WEAPON_ID, "purple_tear_coat", PURPLE_TEAR_OFFENSIVE_DECK, 850_000, PURPLE_TEAR_WEAPON_ID, "purple_tear_coat"),),
-        "purple_tear_intro.webp",
-    ),
-    "binah": RaidDefinition(
-        "binah", "THE ARBITER — BINAH",
-        "Fairies gather around black pillars. **An Arbiter has appeared.** Binah's degraded singularities will test every defence in the raid party.",
-        (RaidBossSpec("binah", "Binah — Arbiter", BINAH_WEAPON_ID, "arbiter_attire", BINAH_LOCKED_DECK, 980_000, BINAH_WEAPON_ID, "arbiter_attire", "degraded_shockwave", damage_scale=1.08),),
-        "binah_intro.jpg",
-    ),
-    "xiao": RaidDefinition(
-        "xiao", "IRON LOTUS — XIAO",
-        "The air is igniting. **Xiao has entered the battlefield.** If the fight lasts, the Iron Lotus will manifest and the raid will be buried in flame.",
-        (RaidBossSpec("xiao", "Xiao — Iron Lotus", XIAO_WEAPON_ID, "xiao_iron_lotus_ego", XIAO_BASE_DECK, 850_000, XIAO_WEAPON_ID, "xiao_iron_lotus_ego", None, 0.55, "Manifest E.G.O — Iron Lotus"),),
-        "xiao_intro.png",
-    ),
-    "silver_chain": RaidDefinition(
-        "silver_chain", "SILVER CHAIN OF KING'S ROW — RITA",
-        "Chains scrape across the street before the music cuts out. **Rita, the Silver Chain of King's Row, has arrived.** Small strike teams are safer here: when her E.G.O manifests, extra bodies become extra weapons for her.",
-        (RaidBossSpec(
-            "rita", "Rita — The Silver Chain", RITA_WEAPON_ID, RITA_OUTFIT_ID, RITA_RAID_BLEED_DECK,
-            1_160_000, RITA_WEAPON_ID, RITA_OUTFIT_ID, None, 0.50, "Silver Chain E.G.O", 0.86, "rita_ego.png"
-        ),),
-        "silver_chain.webp",
-    ),
-    "granhier": RaidDefinition(
-        "granhier", "AZURE DRAGON — GRANHIER",
-        "Blue fire is spreading without consuming its fuel. **Granhier has descended into the district.** Her Burn is not a weakness; it is a furnace. If River appears, control your attack before the dragon gets a reason to stop holding back.",
-        (RaidBossSpec(
-            "granhier", "Granhier — Azure Dragon", GRANHIER_WEAPON_ID, GRANHIER_OUTFIT_ID, GRANHIER_LOCKED_DECK,
-            800_000, GRANHIER_WEAPON_ID, GRANHIER_OUTFIT_ID, None, None, None, 0.66
-        ),),
-        "granhier.jpg",
-    ),
-    "distorted_kaysey": RaidDefinition(
-        "distorted_kaysey", "DISTORTED KAYSEY",
-        "A broken memory has started writing over the district. **Distorted Kaysey has manifested.** The first body is only the shell; if the party brings her to the edge, Desperate Kaysey will step into the fight and the real undistortion begins.",
-        (RaidBossSpec(
-            "distorted_kaysey", "Distorted Kaysey", KAYSEY_DISTORTED_WEAPON_ID, KAYSEY_DISTORTED_OUTFIT_ID, KAYSEY_DISTORTED_DECK,
-            KAYSEY_DISTORTED_PHASE_ONE_HP, KAYSEY_WEAPON_ID, KAYSEY_OUTFIT_ID, "kaysey_memory_collapse", None, None, 0.72
-        ),),
-        "distorted_kaysey_intro.png",
-    ),
-}
-
-RAID_ALIASES = {
-    "head": "head", "zena": "head", "baral": "head", "zena and baral": "head",
-    "red mist": "red_mist", "redmist": "red_mist", "kali": "red_mist",
-    "black silence": "black_silence", "blacksilence": "black_silence", "roland": "black_silence",
-    "purple tear": "purple_tear", "purpletear": "purple_tear",
-    "binah": "binah", "xiao": "xiao",
-    "rita": "silver_chain", "silver chain": "silver_chain", "silverchain": "silver_chain", "kings row": "silver_chain",
-    "granhier": "granhier", "azure dragon": "granhier",
-    "kaysey": "distorted_kaysey", "distorted kaysey": "distorted_kaysey", "distortion kaysey": "distorted_kaysey",
-}
-
-# Rank damage still follows the original V10 curve while HP is 2.5x the old durability.
-# Shields separately use the old reference curve, so neither HP nor reserve outfits inflate barriers.
-RANK_DAMAGE = {
-    rank: (
-        max(1, round(reference_hp * 0.07)),
-        max(2, round(reference_hp * 0.15)),
-    )
-    for rank, reference_hp in RANK_DAMAGE_REFERENCE_HP.items()
-}
-RANK_CLASH_BONUS = {"E": 0, "D": 1, "C": 2, "B": 3, "A": 4, "S": 6}
-
-
 @dataclass
 class FighterState:
     member: discord.Member
@@ -2636,6 +640,8 @@ class FighterState:
     max_light: int = MAX_LIGHT
     light_regen: int = 1
     clash_wins: int = 0
+    clash_losses: int = 0
+    backstreet_block_light_used: bool = False
     win_light_interval: int = 3
     win_light_bonus: int = 1
     hanafuda_discard_counter: int = 0
@@ -2840,6 +846,18 @@ class BattleChallenge:
     created_at: float
 
 
+@dataclass
+class TeamBattleChallenge:
+    guild_id: int
+    channel_id: int
+    challenger_id: int
+    ally_id: int
+    enemy1_id: int
+    enemy2_id: int
+    mode: str
+    created_at: float
+
+
 class BattleChallengeView(discord.ui.View):
     def __init__(self, challenge: BattleChallenge):
         super().__init__(timeout=BATTLE_CHALLENGE_TIMEOUT)
@@ -2908,6 +926,97 @@ class BattleChallengeView(discord.ui.View):
         if self.message is not None:
             try:
                 await self.message.edit(content="The battle challenge expired.", view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
+
+
+class TeamBattleChallengeView(discord.ui.View):
+    """2v2 challenge: any one enemy may Accept; challenger or either enemy may Decline."""
+
+    def __init__(self, challenge: TeamBattleChallenge):
+        super().__init__(timeout=BATTLE_CHALLENGE_TIMEOUT)
+        self.challenge = challenge
+        self.message: Optional[discord.Message] = None
+        self.resolved = False
+
+    def _enemy_ids(self) -> Set[int]:
+        return {self.challenge.enemy1_id, self.challenge.enemy2_id}
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        uid = interaction.user.id
+        # Accept/Decline buttons check roles individually; allow both enemies + challenger into the view.
+        if uid in self._enemy_ids() or uid == self.challenge.challenger_id:
+            return True
+        await interaction.response.send_message(
+            "Only a challenged enemy can Accept, and only an enemy or the challenger can Decline.",
+            ephemeral=True,
+        )
+        return False
+
+    @discord.ui.button(label="Accept", style=discord.ButtonStyle.success, emoji="⚔️")
+    async def accept(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,
+    ) -> None:
+        if self.resolved:
+            return
+        if interaction.user.id not in self._enemy_ids():
+            await interaction.response.send_message(
+                "Only one of the challenged enemies can Accept this 2v2 fight.",
+                ephemeral=True,
+            )
+            return
+        self.resolved = True
+        for item in self.children:
+            if hasattr(item, "disabled"):
+                item.disabled = True
+        await interaction.response.edit_message(
+            content=(
+                f"2v2 challenge accepted by {interaction.user.mention}. "
+                "Preparing the automatic team battle…"
+            ),
+            view=self,
+        )
+        self.stop()
+        asyncio.create_task(start_accepted_team_battle(interaction, self.challenge))
+
+    @discord.ui.button(label="Decline", style=discord.ButtonStyle.danger, emoji="✖️")
+    async def decline(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,
+    ) -> None:
+        if self.resolved:
+            return
+        if interaction.user.id not in self._enemy_ids() and interaction.user.id != self.challenge.challenger_id:
+            await interaction.response.send_message(
+                "Only a challenged enemy or the challenger can Decline.",
+                ephemeral=True,
+            )
+            return
+        self.resolved = True
+        for item in self.children:
+            if hasattr(item, "disabled"):
+                item.disabled = True
+        await interaction.response.edit_message(
+            content="The 2v2 challenge was declined.",
+            view=self,
+        )
+        self.stop()
+        clear_team_battle_reservations(self.challenge)
+
+    async def on_timeout(self) -> None:
+        if self.resolved:
+            return
+        self.resolved = True
+        for item in self.children:
+            if hasattr(item, "disabled"):
+                item.disabled = True
+        clear_team_battle_reservations(self.challenge)
+        if self.message is not None:
+            try:
+                await self.message.edit(content="The 2v2 battle challenge expired.", view=self)
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
 
@@ -7199,6 +5308,16 @@ def clear_battle_reservations(challenge: BattleChallenge) -> None:
     )
 
 
+def clear_team_battle_reservations(challenge: "TeamBattleChallenge") -> None:
+    for user_id in (
+        challenge.challenger_id,
+        challenge.ally_id,
+        challenge.enemy1_id,
+        challenge.enemy2_id,
+    ):
+        pending_battle_users.discard(battle_user_key(challenge.guild_id, user_id))
+
+
 def card_art_path(card: CombatCard) -> Path:
     return CARD_ART_DIRECTORY / card.art_filename
 
@@ -8417,6 +6536,13 @@ def trait_damage_multiplier(
 
     if trait == "Polite Menace" and not fighter.first_hit_done:
         multiplier *= 1.08
+    elif (
+        trait == "Polite Menace"
+        and fighter.first_hit_done
+        and fighter.previous_card_id is not None
+        and card.card_id != fighter.previous_card_id
+    ):
+        multiplier *= 1.03
     if trait == "Professional Hater" and opponent.hp >= opponent.max_hp * 0.75:
         multiplier *= 1.08
     if trait == "Disaster Magnet" and fighter.hp <= fighter.max_hp * 0.50:
@@ -8438,6 +6564,20 @@ def trait_damage_multiplier(
         multiplier *= 1.0 + (0.05 * min(5, fighter.distinct_card_chain))
     if trait == "Index Messenger" and fighter.actions_taken % 3 == 0:
         multiplier *= 1.10
+    if (
+        trait == "Index Messenger"
+        and fighter.previous_card_id is not None
+        and card.card_id != fighter.previous_card_id
+    ):
+        multiplier *= 1.05
+    if trait == "Seven Association Gossip" and opponent.fragile > 0 and (
+        card_has_tag(card, "fragile") or card_has_tag(card, "control") or card_has_tag(card, "pierce")
+    ):
+        multiplier *= 1.08
+    if trait == "Thumb Ammunition Clerk" and card_has_tag(card, "ranged") and (
+        getattr(fighter, "ammo_fragile", 0) + getattr(fighter, "ammo_burn", 0) > 0
+    ):
+        multiplier *= 1.05
     if trait == "Black Forest Omen" and fighter.actions_taken % 4 == 0:
         multiplier *= 1.20
     if (
@@ -10450,6 +8590,16 @@ def apply_on_clash_win(
     mode: str,
     notes: List[str],
 ) -> None:
+    if (
+        str(fighter.player.get("trait_name", "")) == "Backstreet Philosopher"
+        and card_has_tag(card, "block")
+        and not fighter.backstreet_block_light_used
+    ):
+        before = fighter.light
+        fighter.light = min(fighter.max_light, fighter.light + 1)
+        fighter.backstreet_block_light_used = True
+        if fighter.light > before:
+            notes.append("📜 **Street Wisdom:** first Block-page clash win restored 1 Light.")
     if fighter.weapon.weapon_id == "martina_cane_spear" and fighter.last_card_id in CARDS_BY_ID and card_has_tag(CARDS_BY_ID[fighter.last_card_id], "charge"):
         gain_charge(fighter, 1, notes, "Heavy-hearted Forte")
     if agna_build_active(fighter) and card.card_id in AGNA_HANA_CARD_IDS:
@@ -10631,8 +8781,9 @@ def apply_on_clash_loss(fighter: FighterState, notes: List[str]) -> None:
         fighter.next_clash_bonus = min(2, fighter.next_clash_bonus + 1)
         notes.append("😤 **Second Attempt:** +1 clash power next clash.")
     if trait == "Licensed Floor Inspector":
+        fighter.clash_losses += 1
         fighter.next_block_bonus = min(0.25, fighter.next_block_bonus + 0.05)
-        if fighter.actions_taken % 2 == 0:
+        if fighter.clash_losses % 2 == 0:
             before = fighter.light
             fighter.light = min(fighter.max_light, fighter.light + 1)
             notes.append(f"🧱 **Familiar Landing:** +5% Block next clash and restored {fighter.light-before} Light.")
@@ -11630,6 +9781,31 @@ def clash_die_roll(fighter: FighterState, card: CombatCard) -> int:
     return random.randint(floor, 20)
 
 
+def compute_clash_roll(
+    fighter: FighterState,
+    card: CombatCard,
+    opponent: FighterState,
+    guild_id: int,
+    *,
+    special_roll: int = 0,
+    power_nullified: bool = False,
+    is_nullifier: bool = False,
+    die_override: Optional[int] = None,
+) -> int:
+    """Shared clash total used by resolve_clash and 2v2 pairing previews."""
+    die = clash_die_roll(fighter, card) if die_override is None else int(die_override)
+    if power_nullified:
+        return die + card.clash_bonus + RANK_CLASH_BONUS[fighter.rank] + (1 if is_nullifier else 0)
+    return (
+        die
+        + card.clash_bonus
+        + RANK_CLASH_BONUS[fighter.rank]
+        + trait_clash_bonus(fighter, card, opponent)
+        + weapon_clash_bonus(fighter, card, opponent)
+        + special_roll
+    )
+
+
 def observe_yan_prescript(fighter: FighterState, opponent_card: CombatCard, notes: List[str]) -> None:
     if fighter.outfit.outfit_id != "yan_distorted_attire":
         return
@@ -11658,6 +9834,9 @@ def resolve_clash(
     right_card: CombatCard,
     mode: str,
     guild_id: int,
+    *,
+    left_die: Optional[int] = None,
+    right_die: Optional[int] = None,
 ) -> ClashOutcome:
     notes: List[str] = []
     observe_ammy_analysis(left, right_card, notes)
@@ -11723,17 +9902,31 @@ def resolve_clash(
     if power_nullified:
         # A Power-null page nullifies BOTH combatants' external Power. The nullifier
         # itself receives a small +1 edge so these pages reliably perform their stated role.
-        left_roll = clash_die_roll(left, left_effective) + left_effective.clash_bonus + RANK_CLASH_BONUS[left.rank] + (1 if card_has_tag(left_effective, "power_lock") else 0)
-        right_roll = clash_die_roll(right, right_effective) + right_effective.clash_bonus + RANK_CLASH_BONUS[right.rank] + (1 if card_has_tag(right_effective, "power_lock") else 0)
+        left_roll = compute_clash_roll(
+            left, left_effective, right, guild_id,
+            special_roll=left_special_roll,
+            power_nullified=True,
+            is_nullifier=card_has_tag(left_effective, "power_lock"),
+            die_override=left_die,
+        )
+        right_roll = compute_clash_roll(
+            right, right_effective, left, guild_id,
+            special_roll=right_special_roll,
+            power_nullified=True,
+            is_nullifier=card_has_tag(right_effective, "power_lock"),
+            die_override=right_die,
+        )
         notes.append("🜄 **Power Nullified:** trait, weapon, stored and temporary clash Power was ignored for both pages; each nullifying page receives +1 nullification edge.")
     else:
-        left_roll = (
-            clash_die_roll(left, left_effective) + left_effective.clash_bonus + RANK_CLASH_BONUS[left.rank]
-            + trait_clash_bonus(left, left_effective, right) + weapon_clash_bonus(left, left_effective, right) + left_special_roll
+        left_roll = compute_clash_roll(
+            left, left_effective, right, guild_id,
+            special_roll=left_special_roll,
+            die_override=left_die,
         )
-        right_roll = (
-            clash_die_roll(right, right_effective) + right_effective.clash_bonus + RANK_CLASH_BONUS[right.rank]
-            + trait_clash_bonus(right, right_effective, left) + weapon_clash_bonus(right, right_effective, left) + right_special_roll
+        right_roll = compute_clash_roll(
+            right, right_effective, left, guild_id,
+            special_roll=right_special_roll,
+            die_override=right_die,
         )
     if card_has_tag(left_effective, "pure_evade") and not card_has_tag(right_effective, "pure_evade"):
         left_roll = -1
@@ -12614,6 +10807,728 @@ async def finalize_battle(
     return await channel.send(embed=embed)
 
 
+def fighter_is_down(fighter: FighterState, mode: str) -> bool:
+    return fighter.hp <= minimum_hp_for_mode(fighter, mode)
+
+
+def team_living(fighters: List[FighterState], mode: str) -> List[FighterState]:
+    return [f for f in fighters if not fighter_is_down(f, mode)]
+
+
+def preferred_team_opponent(
+    fighter: FighterState,
+    enemies: List[FighterState],
+) -> FighterState:
+    living = enemies
+    if not living:
+        return enemies[0]
+    return min(living, key=lambda e: (e.hp / max(1, e.max_hp), e.hp, e.member.id))
+
+
+def expected_page_damage(
+    attacker: FighterState,
+    defender: FighterState,
+    card: CombatCard,
+    guild_id: int,
+) -> float:
+    """Relative damage score for 2v1 clash-priority pairing (pre-block/dodge)."""
+    damage_rank = "S" if card_has_tag(card, "s_rank_damage") else attacker.rank
+    min_damage, max_damage = RANK_DAMAGE[damage_rank]
+    mid = (min_damage + max_damage) / 2.0
+    multiplier = card.damage_multiplier
+    multiplier *= trait_damage_multiplier(attacker, defender, guild_id, card)
+    multiplier *= weapon_damage_multiplier(attacker, defender, card)
+    multiplier *= trait_incoming_multiplier(defender)
+    return mid * multiplier
+
+
+def apply_free_page_hit(
+    attacker: FighterState,
+    defender: FighterState,
+    attack_card: CombatCard,
+    defend_card: CombatCard,
+    mode: str,
+    guild_id: int,
+) -> Tuple[int, bool, float, List[str]]:
+    """2v1 leftover page: no clash, but dodge/block/armour still apply."""
+    notes: List[str] = []
+    notes.append(
+        f"🎯 **Free page** from {attacker.member.display_name}'s **{attack_card.name}** "
+        f"(no clash — dodge and defence still apply)."
+    )
+    effective_attack = apply_card_on_use(attacker, defender, attack_card, notes, mode)
+    apply_pre_clash_bleed(attacker, effective_attack, mode, notes)
+    if attacker.fairy > 0 and card_has_tag(effective_attack, "offence"):
+        fairy_damage = max(1, math.ceil(attacker.max_hp * 0.0025 * attacker.fairy))
+        actual_fairy = inflict_fighter_damage(
+            attacker, fairy_damage, mode, notes, "Fairy", bypass_shield=True, direct=False
+        )
+        notes.append(
+            f"🧚 **Fairy opened the wound:** {actual_fairy:,} damage; {attacker.fairy} stack(s) remain until end-of-turn decay."
+        )
+
+    ranged_immune_hit = card_has_tag(effective_attack, "ranged") and ranged_page_immunity(defender)
+    dodge_chance = min(
+        0.80,
+        defend_card.dodge_percent
+        + trait_dodge_bonus(defender, defend_card, guild_id)
+        + outfit_dodge_bonus(defender, attacker)
+        + defender.temporary_dodge_bonus,
+    )
+    if card_has_tag(effective_attack, "evade_pierce_25"):
+        dodge_chance = max(0.0, dodge_chance - 0.25)
+    if card_has_tag(effective_attack, "no_dodge") or attack_card.card_id == "boundary_of_death":
+        true_evade = kaysey_true_evade_chance(defender, dodge_chance)
+        dodge_chance = true_evade
+        if dodge_chance <= 0:
+            notes.append("🎯 **Anti-Dodge:** this free page cannot be evaded.")
+        else:
+            notes.append(
+                f"✨ **True Evade:** free page retains **{dodge_chance:.0%}** True Evade against anti-Dodge."
+            )
+
+    dodged = False if ranged_immune_hit else (random.random() < dodge_chance)
+    blocked_percent = 0.0
+    actual_damage = 0
+    if dodged:
+        notes.append(
+            f"💨 {defender.member.display_name} dodged the free page ({dodge_chance:.0%} chance)."
+        )
+        apply_on_successful_dodge(defender, attacker, notes)
+    else:
+        damage_rank = "S" if card_has_tag(effective_attack, "s_rank_damage") else attacker.rank
+        min_damage, max_damage = RANK_DAMAGE[damage_rank]
+        base_damage = random.randint(min_damage, max_damage)
+        multiplier = effective_attack.damage_multiplier
+        multiplier *= trait_damage_multiplier(attacker, defender, guild_id, effective_attack)
+        multiplier *= weapon_damage_multiplier(attacker, defender, effective_attack)
+        multiplier *= trait_incoming_multiplier(defender)
+        multiplier *= 1.0 + attacker.temporary_damage_bonus
+        if (not ranged_immune_hit) and attacker.next_damage_bonus > 0:
+            multiplier *= 1.0 + attacker.next_damage_bonus
+            notes.append(
+                f"⬆️ {attacker.member.display_name} consumed a +{attacker.next_damage_bonus:.0%} attack bonus."
+            )
+            attacker.next_damage_bonus = 0.0
+        if (not ranged_immune_hit) and defender.fragile > 0:
+            fragile_before = defender.fragile
+            multiplier *= 1.0 + (0.10 * fragile_before)
+            defender.fragile = decay_status_stack(fragile_before)
+            notes.append(
+                f"💔 Fragile increased damage by {10 * fragile_before}% and decayed {fragile_before} → {defender.fragile}."
+            )
+        blocked_percent = min(
+            0.80,
+            defend_card.block_percent
+            + defender.next_block_bonus
+            + trait_block_bonus(defender, defend_card)
+            + outfit_block_bonus(defender, attacker)
+            + defender.temporary_block_bonus
+            + (
+                (
+                    0.13
+                    if defender.outfit.outfit_id == "udjat_desert_mantle"
+                    else (0.12 if defender.outfit.outfit_id == "zwei_patrol_coat" else 0.10)
+                )
+                * defender.protection
+            ),
+        )
+        if agna_build_active(defender):
+            blocked_percent = agna_convert_block_to_true_armour(defender, blocked_percent)
+        if (not ranged_immune_hit) and defender.next_block_bonus > 0:
+            defender.next_block_bonus = 0.0
+        raw = max(1, round(base_damage * multiplier))
+        mitigated = max(1, round(raw * (1.0 - blocked_percent)))
+        if ranged_immune_hit:
+            notes.append("🎧 **Ranged Immunity:** the free ranged page dealt no direct damage.")
+            actual_damage = 0
+        else:
+            actual_damage = inflict_fighter_damage(
+                defender,
+                mitigated,
+                mode,
+                notes,
+                f"Free page — {attack_card.name}",
+                direct=True,
+            )
+            notes.append(
+                f"💥 Free page hit for **{actual_damage:,}** "
+                f"(Block {blocked_percent:.0%} from defending page + armour)."
+            )
+            apply_on_hit_effects(attacker, defender, attack_card, mode, notes)
+
+    apply_burn_tick(attacker, mode, notes)
+    finish_clash_state(attacker)
+    return actual_damage, dodged, blocked_percent, notes
+
+
+async def send_team_round_embed(
+    channel: discord.abc.Messageable,
+    round_number: int,
+    lines: List[str],
+    fighters: List[FighterState],
+) -> discord.Message:
+    embed = discord.Embed(
+        title=f"2v2 Round {round_number}",
+        description="\n\n".join(lines),
+        colour=discord.Colour.dark_gold(),
+    )
+    for fighter in fighters:
+        embed.add_field(
+            name=fighter.member.display_name,
+            value=fighter_status_line(fighter),
+            inline=True,
+        )
+    return await channel.send(embed=embed)
+
+
+async def finalize_team_battle(
+    channel: discord.abc.Messageable,
+    team_a: List[FighterState],
+    team_b: List[FighterState],
+    mode: str,
+    clashes: int,
+) -> discord.Message:
+    a_hp = sum(max(0, f.hp) for f in team_a)
+    b_hp = sum(max(0, f.hp) for f in team_b)
+    a_down = all(fighter_is_down(f, mode) for f in team_a)
+    b_down = all(fighter_is_down(f, mode) for f in team_b)
+
+    if a_down and b_down:
+        winners, losers = None, None
+    elif a_down and not b_down:
+        winners, losers = team_b, team_a
+    elif b_down and not a_down:
+        winners, losers = team_a, team_b
+    elif a_hp == b_hp:
+        winners, losers = None, None
+    elif a_hp > b_hp:
+        winners, losers = team_a, team_b
+    else:
+        winners, losers = team_b, team_a
+
+    if winners is None and a_down and b_down:
+        result_was_mutual_wipe = True
+    else:
+        result_was_mutual_wipe = False
+
+    all_fighters = team_a + team_b
+    reward_lines: List[str] = []
+    if mode == "spar":
+        for fighter in all_fighters:
+            amount = random.randint(SPAR_REWARD_MIN, SPAR_REWARD_MAX)
+            if str(fighter.player.get("trait_name", "")) == "Unpaid Hana Intern":
+                amount += 1
+            balance = await add_reroll_credits(fighter.member, amount)
+            reward_lines.append(
+                f"🎟️ {fighter.member.mention} earned **{amount} Pool Ticket(s)** (balance: {balance})."
+            )
+    else:
+        def persistent_result_hp(fighter: FighterState) -> int:
+            if fighter.outfit.outfit_id == "yujin_exhausted_coat":
+                battle_damage = max(0, fighter.battle_start_hp - max(0, fighter.hp))
+                return max(0, fighter.persistent_hp_start - battle_damage)
+            return fighter.hp
+
+        for fighter in all_fighters:
+            await set_player_hp(fighter.member, persistent_result_hp(fighter))
+        if mode == "battle":
+            for fighter in all_fighters:
+                amount = random.randint(BATTLE_POOL_REWARD_MIN, BATTLE_POOL_REWARD_MAX)
+                balance = await add_reroll_credits(fighter.member, amount)
+                unique_text = ""
+                if random.random() < BATTLE_UNIQUE_TICKET_CHANCE:
+                    ubal = await add_unique_tickets(fighter.member, 1)
+                    unique_text = f" + **1 Unique Ticket** (unique: {ubal})"
+                reward_lines.append(
+                    f"🎟️ {fighter.member.mention}: **{amount} Pool Tickets** (balance: {balance}){unique_text}"
+                )
+        else:
+            for fighter in all_fighters:
+                amount = random.randint(DEATHMATCH_POOL_REWARD_MIN, DEATHMATCH_POOL_REWARD_MAX)
+                balance = await add_reroll_credits(fighter.member, amount)
+                ubal = await add_unique_tickets(fighter.member, DEATHMATCH_UNIQUE_REWARD)
+                reward_lines.append(
+                    f"☠️ {fighter.member.mention}: **{amount} Pool Tickets** + **1 Unique Ticket** "
+                    f"(balances: {balance}/{ubal})"
+                )
+
+    xp_lines: List[str] = []
+    if winners is None:
+        if mode == "spar":
+            delta = SPAR_DRAW_XP
+        elif mode == "battle":
+            delta = BATTLE_DRAW_XP
+        else:
+            delta = 0
+        for fighter in all_fighters:
+            stats = await record_arena_xp_result(fighter.member, delta, mode, "draw")
+            xp_lines.append(
+                f"{fighter.member.mention} **+{delta}** (net {stats['net_xp']:+,})"
+            )
+    else:
+        if mode == "spar":
+            win_delta, loss_delta = SPAR_WINNER_XP, SPAR_LOSER_XP
+        elif mode == "battle":
+            win_delta, loss_delta = BATTLE_WINNER_XP, BATTLE_LOSER_XP
+        else:
+            win_delta, loss_delta = DEATHMATCH_XP_TRANSFER, -DEATHMATCH_XP_TRANSFER
+        for fighter in winners:
+            stats = await record_arena_xp_result(fighter.member, win_delta, mode, "win")
+            xp_lines.append(
+                f"{fighter.member.mention} **{win_delta:+,} XP** (net {stats['net_xp']:+,})"
+            )
+        for fighter in losers or []:
+            stats = await record_arena_xp_result(fighter.member, loss_delta, mode, "loss")
+            xp_lines.append(
+                f"{fighter.member.mention} **{loss_delta:+,} XP** (net {stats['net_xp']:+,})"
+            )
+
+    knockout_text = ""
+    if mode == "deathmatch":
+        for fighter in all_fighters:
+            if fighter.hp > 0:
+                continue
+            current = await get_player(fighter.member)
+            if int(current["hp"]) > 0:
+                result = await apply_damage(fighter.member, int(current["hp"]))
+            else:
+                result = DamageResult(
+                    old_hp=0,
+                    new_hp=0,
+                    max_hp=fighter.max_hp,
+                    rank=fighter.rank,
+                    knocked_out=True,
+                    already_knocked_out=False,
+                    revive_at=time.time() + HEALTH_DEFEAT_MUTE_SECONDS,
+                )
+            success, error = await complete_health_knockout(
+                fighter.member,
+                result,
+                reason="Defeated in a 2v2 deathmatch",
+            )
+            if success:
+                knockout_text += (
+                    f"\n☠️ {fighter.member.mention} reached **0 HP**, was muted for "
+                    "**5 minutes**, and will recover only after the timer ends."
+                )
+            else:
+                knockout_text += f"\n⚠️ Could not complete knockout: {error}"
+
+    team_a_line = " / ".join(
+        f"{f.member.display_name} {f.hp:,}/{f.max_hp:,}" for f in team_a
+    )
+    team_b_line = " / ".join(
+        f"{f.member.display_name} {f.hp:,}/{f.max_hp:,}" for f in team_b
+    )
+    if winners is None:
+        title = "2v2 battle ended in a draw"
+        if result_was_mutual_wipe:
+            result_line = "Both teams were wiped."
+        else:
+            result_line = "Both teams finished with equal combined HP."
+        colour = discord.Colour.dark_grey()
+    else:
+        names = " & ".join(f.member.display_name for f in winners)
+        title = f"{names} win"
+        if mode == "battle":
+            result_line = "The controlled 2v2 stopped when one team hit the 50% HP safety limit."
+        elif mode == "spar":
+            result_line = "The 2v2 spar used temporary HP; nobody's real HP was damaged."
+        else:
+            result_line = "One team was defeated in the 2v2 deathmatch."
+        colour = discord.Colour.gold()
+
+    embed = discord.Embed(
+        title=title,
+        description=(
+            f"{result_line}\n\n"
+            f"**Rounds:** {clashes}\n"
+            f"**Team A:** {team_a_line}\n"
+            f"**Team B:** {team_b_line}"
+            f"{knockout_text}\n\n"
+            + "\n".join(reward_lines)
+            + "\n\n🏆 **Arena XP:** "
+            + "; ".join(xp_lines)
+        ),
+        colour=colour,
+    )
+    embed.set_footer(
+        text=f"This battle log will be cleared in {BATTLE_CLEANUP_DELAY} seconds."
+    )
+    return await channel.send(embed=embed)
+
+
+async def run_team_battle(
+    channel: discord.abc.Messageable,
+    challenger: discord.Member,
+    ally: discord.Member,
+    enemy1: discord.Member,
+    enemy2: discord.Member,
+    mode: str,
+    challenge_message: Optional[discord.Message] = None,
+) -> None:
+    team_a = [
+        await build_fighter(challenger, mode),
+        await build_fighter(ally, mode),
+    ]
+    team_b = [
+        await build_fighter(enemy1, mode),
+        await build_fighter(enemy2, mode),
+    ]
+    all_fighters = team_a + team_b
+    battle_messages: List[discord.Message] = []
+    if challenge_message is not None:
+        battle_messages.append(challenge_message)
+
+    mode_titles = {
+        "spar": "Friendly Spar 2v2",
+        "battle": "Controlled Battle 2v2",
+        "deathmatch": "Deathmatch 2v2",
+    }
+    description = (
+        f"**Team A:** {challenger.mention} & {ally.mention}\n"
+        f"**Team B:** {enemy1.mention} & {enemy2.mention}\n\n"
+        "Each round, every living fighter plays a page. Full 2v2 pairs **highest clash roll "
+        "vs highest clash roll** across teams, then the remaining pair. "
+        "If only one fighter remains on a team, they clash the enemy page with the **highest "
+        "expected damage**; the other enemy page is a **free hit** (no clash, but dodge and "
+        "defence from the defending page and armour still apply)."
+    )
+    if mode == "spar":
+        description += "\nTemporary HP. Each participant earns 1–2 Pool Tickets."
+    elif mode == "battle":
+        description += "\nReal HP; fighters cannot fall below 50% max HP."
+    else:
+        description += "\nReal HP. Reaching 0 HP causes the normal five-minute defeat mute."
+
+    start_embed = discord.Embed(
+        title=mode_titles[mode],
+        description=description,
+        colour=discord.Colour.dark_red() if mode == "deathmatch" else discord.Colour.dark_gold(),
+    )
+    for label, roster in (("Team A", team_a), ("Team B", team_b)):
+        start_embed.add_field(
+            name=label,
+            value="\n".join(
+                f"**{f.member.display_name}** — {f.rank} | {f.hp:,}/{f.max_hp:,} HP\n"
+                f"Weapon: {f.weapon.name} | Outfit: {f.outfit.name}"
+                for f in roster
+            ),
+            inline=False,
+        )
+    start_embed.set_footer(
+        text=f"The complete battle log will disappear {BATTLE_CLEANUP_DELAY} seconds after the result."
+    )
+    battle_messages.append(await channel.send(embed=start_embed))
+
+    guild_id = challenger.guild.id
+    rounds = 0
+    while rounds < BATTLE_MAX_CLASHES:
+        living_a = team_living(team_a, mode)
+        living_b = team_living(team_b, mode)
+        if not living_a or not living_b:
+            break
+        rounds += 1
+        round_lines: List[str] = []
+
+        # --- 1v1 leftover ---
+        if len(living_a) == 1 and len(living_b) == 1:
+            left, right = living_a[0], living_b[0]
+            left_card = choose_combat_card(left, right)
+            right_card = choose_combat_card(right, left)
+            outcome = resolve_clash(left, right, left_card, right_card, mode, guild_id)
+            if outcome.winner is None:
+                summary = (
+                    f"**{left.member.display_name}** `{left_card.name}` ({outcome.attacker_roll}) vs "
+                    f"**{right.member.display_name}** `{right_card.name}` ({outcome.defender_roll}) — draw."
+                )
+            elif outcome.dodged:
+                summary = (
+                    f"**{outcome.winner.member.display_name}** won vs "
+                    f"**{outcome.loser.member.display_name}**, but the attack was dodged."
+                )
+            else:
+                summary = (
+                    f"**{outcome.winner.member.display_name}** won vs "
+                    f"**{outcome.loser.member.display_name}** for **{outcome.damage:,}** damage."
+                )
+            note_text = "\n".join(outcome.notes[:8])
+            round_lines.append(f"**1v1 pairing**\n{summary}\n{note_text}".strip())
+            battle_messages.append(
+                await send_team_round_embed(channel, rounds, round_lines, all_fighters)
+            )
+            await asyncio.sleep(BATTLE_MESSAGE_DELAY)
+            continue
+
+        # --- full 2v2: pair by clash rolls ---
+        if len(living_a) >= 2 and len(living_b) >= 2:
+            entries_a = []
+            entries_b = []
+            for fighter in living_a:
+                opp = preferred_team_opponent(fighter, living_b)
+                card = choose_combat_card(fighter, opp)
+                die = clash_die_roll(fighter, card)
+                roll = compute_clash_roll(fighter, card, opp, guild_id, die_override=die)
+                entries_a.append((fighter, card, die, roll, opp))
+            for fighter in living_b:
+                opp = preferred_team_opponent(fighter, living_a)
+                card = choose_combat_card(fighter, opp)
+                die = clash_die_roll(fighter, card)
+                roll = compute_clash_roll(fighter, card, opp, guild_id, die_override=die)
+                entries_b.append((fighter, card, die, roll, opp))
+            entries_a.sort(key=lambda e: (-e[3], e[0].member.id))
+            entries_b.sort(key=lambda e: (-e[3], e[0].member.id))
+            pairs = [(entries_a[0], entries_b[0]), (entries_a[1], entries_b[1])]
+            for idx, (ea, eb) in enumerate(pairs, start=1):
+                fa, ca, da, ra, _ = ea
+                fb, cb, db, rb, _ = eb
+                outcome = resolve_clash(
+                    fa, fb, ca, cb, mode, guild_id, left_die=da, right_die=db
+                )
+                label = "Strongest rolls" if idx == 1 else "Remaining pair"
+                if outcome.winner is None:
+                    body = (
+                        f"**{fa.member.display_name}** `{ca.name}` (roll {ra}) vs "
+                        f"**{fb.member.display_name}** `{cb.name}` (roll {rb}) — cancelled."
+                    )
+                elif outcome.dodged:
+                    body = (
+                        f"**{outcome.winner.member.display_name}** beat "
+                        f"**{outcome.loser.member.display_name}** on rolls "
+                        f"({ra} vs {rb}), but the hit was dodged."
+                    )
+                else:
+                    body = (
+                        f"**{outcome.winner.member.display_name}** beat "
+                        f"**{outcome.loser.member.display_name}** "
+                        f"(rolls {ra} vs {rb}) for **{outcome.damage:,}** damage."
+                    )
+                notes = "\n".join(outcome.notes[:6])
+                round_lines.append(f"**{label}**\n{body}\n{notes}".strip())
+            battle_messages.append(
+                await send_team_round_embed(channel, rounds, round_lines, all_fighters)
+            )
+            await asyncio.sleep(BATTLE_MESSAGE_DELAY)
+            continue
+
+        # --- 2v1: clash vs highest expected damage; other page free-hits ---
+        if len(living_a) == 1:
+            singleton = living_a[0]
+            attackers = living_b
+        else:
+            singleton = living_b[0]
+            attackers = living_a
+
+        singleton_focus = preferred_team_opponent(singleton, attackers)
+        singleton_card = choose_combat_card(singleton, singleton_focus)
+        attacker_plays = []
+        for atk in attackers:
+            card = choose_combat_card(atk, singleton)
+            score = expected_page_damage(atk, singleton, card, guild_id)
+            die = clash_die_roll(atk, card)
+            roll = compute_clash_roll(atk, card, singleton, guild_id, die_override=die)
+            attacker_plays.append((atk, card, score, die, roll))
+        attacker_plays.sort(key=lambda e: (-e[2], -e[4], e[0].member.id))
+        top_atk, top_card, top_score, top_die, top_roll = attacker_plays[0]
+        free_atk, free_card, free_score, _, _ = attacker_plays[1]
+
+        sing_die = clash_die_roll(singleton, singleton_card)
+        sing_roll = compute_clash_roll(
+            singleton, singleton_card, top_atk, guild_id, die_override=sing_die
+        )
+        outcome = resolve_clash(
+            singleton,
+            top_atk,
+            singleton_card,
+            top_card,
+            mode,
+            guild_id,
+            left_die=sing_die,
+            right_die=top_die,
+        )
+        if outcome.winner is None:
+            clash_body = (
+                f"Clash vs damage page **{top_card.name}** (score {top_score:.0f}) — cancelled "
+                f"(rolls {sing_roll} vs {top_roll})."
+            )
+        elif outcome.dodged:
+            clash_body = (
+                f"**{outcome.winner.member.display_name}** won the damage-priority clash "
+                f"vs **{top_card.name}**, but the attack was dodged."
+            )
+        else:
+            clash_body = (
+                f"**{outcome.winner.member.display_name}** won the damage-priority clash "
+                f"vs **{top_card.name}** for **{outcome.damage:,}** damage."
+            )
+        round_lines.append(
+            f"**2v1 damage-priority clash**\n{clash_body}\n"
+            + "\n".join(outcome.notes[:6])
+        )
+
+        if not fighter_is_down(singleton, mode):
+            dmg, dodged, block_pct, free_notes = apply_free_page_hit(
+                free_atk, singleton, free_card, singleton_card, mode, guild_id
+            )
+            if dodged:
+                free_body = (
+                    f"**{free_atk.member.display_name}**'s `{free_card.name}` free page was dodged."
+                )
+            else:
+                free_body = (
+                    f"**{free_atk.member.display_name}**'s `{free_card.name}` free page dealt "
+                    f"**{dmg:,}** damage (Block {block_pct:.0%}; damage score {free_score:.0f})."
+                )
+            round_lines.append(
+                f"**2v1 free page**\n{free_body}\n" + "\n".join(free_notes[:6])
+            )
+        else:
+            # Singleton already down — still finish the free attacker's staged card.
+            apply_card_on_use(free_atk, singleton, free_card, [], mode)
+            finish_clash_state(free_atk)
+            round_lines.append(
+                f"**2v1 free page**\n`{free_card.name}` was unused because "
+                f"{singleton.member.display_name} was already defeated."
+            )
+
+        battle_messages.append(
+            await send_team_round_embed(channel, rounds, round_lines, all_fighters)
+        )
+        await asyncio.sleep(BATTLE_MESSAGE_DELAY)
+
+    battle_messages.append(
+        await finalize_team_battle(channel, team_a, team_b, mode, rounds)
+    )
+    asyncio.create_task(delete_battle_messages_later(battle_messages))
+
+
+async def start_accepted_team_battle(
+    interaction: discord.Interaction,
+    challenge: TeamBattleChallenge,
+) -> None:
+    guild = interaction.guild
+    if guild is None:
+        clear_team_battle_reservations(challenge)
+        return
+
+    challenger = guild.get_member(challenge.challenger_id)
+    ally = guild.get_member(challenge.ally_id)
+    enemy1 = guild.get_member(challenge.enemy1_id)
+    enemy2 = guild.get_member(challenge.enemy2_id)
+    channel = guild.get_channel(challenge.channel_id) or interaction.channel
+    clear_team_battle_reservations(challenge)
+
+    if None in (challenger, ally, enemy1, enemy2) or channel is None:
+        if interaction.channel is not None:
+            await interaction.channel.send(
+                "The 2v2 battle could not start because a participant or channel disappeared."
+            )
+        return
+
+    if guild.id in active_battle_guilds:
+        await channel.send("Another automatic battle is already running in this server.")
+        return
+
+    members = (challenger, ally, enemy1, enemy2)
+    active_battle_guilds.add(guild.id)
+    for member in members:
+        active_battle_users.add(battle_user_key(guild.id, member.id))
+    try:
+        await run_team_battle(
+            channel,
+            challenger,
+            ally,
+            enemy1,
+            enemy2,
+            challenge.mode,
+            challenge_message=interaction.message,
+        )
+    except Exception as exc:
+        await channel.send(
+            f"⚠️ The automatic 2v2 battle stopped because of an error: "
+            f"`{type(exc).__name__}: {exc}`"
+        )
+        raise
+    finally:
+        active_battle_guilds.discard(guild.id)
+        for member in members:
+            active_battle_users.discard(battle_user_key(guild.id, member.id))
+
+
+async def create_team_battle_challenge(
+    ctx: commands.Context,
+    ally: discord.Member,
+    enemy1: discord.Member,
+    enemy2: discord.Member,
+    mode: str,
+) -> None:
+    if not isinstance(ctx.author, discord.Member):
+        return
+    participants = [ctx.author, ally, enemy1, enemy2]
+    if any(m.bot for m in participants):
+        await ctx.send("Bots cannot participate in this battle system.")
+        return
+    ids = [m.id for m in participants]
+    if len(set(ids)) != 4:
+        await ctx.send("A 2v2 fight needs four distinct members: you, one ally, and two enemies.")
+        return
+
+    keys = [battle_user_key(ctx.guild.id, m.id) for m in participants]
+    if any(k in active_battle_users or k in pending_battle_users for k in keys):
+        await ctx.send("One of those members already has an active or pending battle.")
+        return
+    if ctx.guild.id in active_battle_guilds:
+        await ctx.send("Another automatic battle is already running in this server.")
+        return
+
+    players = []
+    for member in participants:
+        player = await get_player(member)
+        players.append((member, player))
+        if player["knocked_out_until"] is not None:
+            await ctx.send(
+                "A defeated member cannot enter a battle until their recovery timer ends."
+            )
+            return
+    if mode == "battle":
+        for member, player in players:
+            if int(player["hp"]) <= math.ceil(int(player["max_hp"]) * 0.50):
+                await ctx.send(
+                    f"{member.mention} must be above **50% HP** before starting a controlled 2v2 battle."
+                )
+                return
+
+    challenge = TeamBattleChallenge(
+        guild_id=ctx.guild.id,
+        channel_id=ctx.channel.id,
+        challenger_id=ctx.author.id,
+        ally_id=ally.id,
+        enemy1_id=enemy1.id,
+        enemy2_id=enemy2.id,
+        mode=mode,
+        created_at=time.time(),
+    )
+    for key in keys:
+        pending_battle_users.add(key)
+
+    labels = {
+        "spar": "a friendly 2v2 spar",
+        "battle": "a controlled 2v2 battle to 50% HP",
+        "deathmatch": "a 2v2 deathmatch",
+    }
+    view = TeamBattleChallengeView(challenge)
+    message = await ctx.send(
+        f"⚔️ {enemy1.mention} {enemy2.mention} — {ctx.author.mention} and {ally.mention} "
+        f"challenged your team to **{labels[mode]}**.\n"
+        f"**Any one enemy** may Accept. An enemy or the challenger may Decline. "
+        f"Expires in {BATTLE_CHALLENGE_TIMEOUT} seconds.",
+        view=view,
+        allowed_mentions=discord.AllowedMentions(users=True),
+    )
+    view.message = message
+
+
 async def run_automatic_battle(
     channel: discord.abc.Messageable,
     challenger: discord.Member,
@@ -12831,6 +11746,39 @@ async def deathmatch(ctx: commands.Context, target: discord.Member) -> None:
     await create_battle_challenge(ctx, target, "deathmatch")
 
 
+@bot.command(name="spar2")
+@commands.guild_only()
+async def spar2(
+    ctx: commands.Context,
+    ally: discord.Member,
+    enemy1: discord.Member,
+    enemy2: discord.Member,
+) -> None:
+    await create_team_battle_challenge(ctx, ally, enemy1, enemy2, "spar")
+
+
+@bot.command(name="battle2")
+@commands.guild_only()
+async def battle2(
+    ctx: commands.Context,
+    ally: discord.Member,
+    enemy1: discord.Member,
+    enemy2: discord.Member,
+) -> None:
+    await create_team_battle_challenge(ctx, ally, enemy1, enemy2, "battle")
+
+
+@bot.command(name="deathmatch2", aliases=["deathbattle2"])
+@commands.guild_only()
+async def deathmatch2(
+    ctx: commands.Context,
+    ally: discord.Member,
+    enemy1: discord.Member,
+    enemy2: discord.Member,
+) -> None:
+    await create_team_battle_challenge(ctx, ally, enemy1, enemy2, "deathmatch")
+
+
 @bot.command(name="deck")
 @commands.guild_only()
 async def deck_command(
@@ -12877,7 +11825,7 @@ async def deck_command(
         elif weapon.weapon_id == AGNA_WEAPON_ID:
             condition = " | Generated only at 30 Hexagrams"
         elif weapon.weapon_id == RITA_WEAPON_ID:
-            condition = " | 20 self-Bleed; alternates with Rush Forward"
+            condition = " | 18 self-Bleed; alternates with Rush Forward"
         shown_unique = card_for_player_preview(unique_card, player)
         lines.append(
             f"`{len(deck)+1:02d}` **{unique_label}** — {shown_unique.cost} Light | Clash {shown_unique.clash_bonus:+d} | "
@@ -13691,6 +12639,8 @@ async def commands_list_command(ctx: commands.Context) -> None:
             "`!spar @member` — temporary HP; tickets + 200/100 Arena XP for winner/loser\n"
             "`!battle @member` — stops at 50%; tickets + 500/250 Arena XP\n"
             "`!deathmatch @member` — fights to 0; 5–8 Pool + guaranteed Unique; transfers 2,000 Arena XP\n"
+            "`!spar2 @ally @enemy1 @enemy2` / `!battle2` / `!deathmatch2` — 2v2; any one enemy Accepts; "
+            "pairs highest clash rolls, and in 2v1 the leftover page free-hits with dodge/armour\n"
             "`!raid` — show the active raid/lobby; raid bosses use multi-target and Mass Attacks\n"
             "`!pve` / `!pve fight <name>` / `!pve equip <name>` — rank-gated NPC receptions, XP/tickets and deck unlocks\n"
             "`!arenaxp [@member]` / `!xpleaderboard` — personal Arena XP and Top 10"
@@ -13845,7 +12795,9 @@ async def tutorial_command(ctx: commands.Context) -> None:
             "**4. Trait, gear and inventory**\n"
             "Your permanent trait changes how a build works. `!rollweapon` and `!rolloutfit` can roll gear from any grade; every result is saved and equipped automatically. Use `!inventory`, `!equipweapon`, and `!equipoutfit` to switch between owned items. Some Shi outfits add battle-only reserve HP: it raises starting/max battle HP, but once lost it cannot be healed. Hanafuda rewards discarding, Liu gear supports Burn, Kurokumo supports Bleed, and Dong-hwan is now a Dodge→Bleed pursuit deck. Kalo supports ranged reload loops. Luvria's **outfit** grants status nullification into Concepts/Shield; her staff upgrades that engine and supplies Concept of Nullification + Hopefull Tomorrow. Agna improves Hana pages into a Hexagram/True-Armour/Thorns deck and generates Hollow Point at 30 Hexagrams; her Evade is intentionally tiny and she cannot gain Guard Shield. Shields are temporary Guard HP based on the old rank durability curve rather than enlarged real HP; they have a strict cap and decay by 20% after every clash. Mythic/S-rank ultimate pages use a higher minimum clash die roll so a 9–10 Light finisher is less likely to lose to a random low roll.\n\n"
             "**5. Fight and status damage**\n"
-            "Challenge someone with `!spar`, `!battle`, or `!deathmatch`. They must accept. The bot draws pages and resolves every clash automatically. **Burn and Bleed scale from the target's normal max-HP reference and stack count, not inflated raid/reserve HP. In V18.2.4 both are 0.75% of that reference per stack. Burn specialists increase stack application/direct Burn-page pressure instead of multiplying stored tick damage. Both bypass ordinary Block, outfit armour and Guard Shield; explicit status resistance and Agna's weapon-generated True Armour still work.**\n\n"
+            "Challenge someone with `!spar`, `!battle`, or `!deathmatch`. They must accept. The bot draws pages and resolves every clash automatically. "
+            "For 2v2 use `!spar2`, `!battle2`, or `!deathmatch2` with `@ally @enemy1 @enemy2` — any one enemy Accepts. Full rounds pair highest clash rolls cross-team; in 2v1 the singleton clashes the most damaging enemy page and the other page free-hits (dodge/block/armour still apply). "
+            "**Burn and Bleed scale from the target's normal max-HP reference and stack count, not inflated raid/reserve HP. In V18.2.4 both are 0.75% of that reference per stack. Burn specialists increase stack application/direct Burn-page pressure instead of multiplying stored tick damage. Both bypass ordinary Block, outfit armour and Guard Shield; explicit status resistance and Agna's weapon-generated True Armour still work.**\n\n"
             "**6. Earn and spend**\n"
             "Spars award tickets plus 200 Arena XP to the winner and 100 to the loser. Controlled battles award 500/250. Deathmatches transfer 2,000 Arena XP from loser to victor. `!arenaxp` and `!xpleaderboard` track this bot's combat economy. Because Discord slash commands are user interactions, the bot cannot automatically invoke Juniper's `/exp`; admins can use `!xpsync` to see the exact pending signed deltas to apply there. Normal roll commands accept a number up to 10.\n\n"
             "**7. Build identities**\n"
@@ -14204,6 +13156,9 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
             return
         if ctx.command and ctx.command.name in {"spar", "battle", "deathmatch"}:
             await ctx.send(f"Usage: `!{ctx.command.name} @member`")
+            return
+        if ctx.command and ctx.command.name in {"spar2", "battle2", "deathmatch2"}:
+            await ctx.send(f"Usage: `!{ctx.command.name} @ally @enemy1 @enemy2`")
             return
         if ctx.command and ctx.command.name == "setcard":
             await ctx.send("Usage: `!setcard <slot 1-5> <card name>`")
