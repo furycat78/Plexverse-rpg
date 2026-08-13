@@ -14,6 +14,11 @@ from bot.data.identities import (
     REXINIU_OUTFIT_ID,
     RITA_OUTFIT_ID,
     ZENA_OUTFIT_ID,
+    ATARAXIA_OUTFIT_ID,
+    ELLA_OUTFIT_ID,
+    FALKA_OUTFIT_ID,
+    GUNHA_OUTFIT_ID,
+    JACK_OUTFIT_ID,
 )
 from bot.data.models import OutfitItem
 
@@ -100,6 +105,15 @@ OUTFITS = OUTFITS + (
     OutfitItem("maxim_rhino_suit", "Maxim's Rhino Team Suit", "S", "Legendary", 0.44, 0.02, "Rhino Procedure", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +8% Block and 5% direct-damage reduction."),
     OutfitItem("rudolph_reindeer_suit", "Rudolph's Reindeer Team Suit", "S", "Legendary", 0.38, 0.12, "Reindeer Procedure", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +1 clash after losing a clash and +5% damage."),
     OutfitItem(NIKOLAI_OUTFIT_ID, "Nikolai's Commander Suit", "S", "Mythic", 0.40, 0.14, "The Commander", "Rollable Mythic. Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge, Nikolai gains +1 clash/+8% damage; in raids every living ally gains +5% next-hit damage each third round while she remains charged. Finishing Touch requires 3 landed attacks on one target."),
+)
+
+OUTFITS = OUTFITS + (
+    OutfitItem("finn_yun_office_uniform", "Finn's Yun Office Uniform", "E", "Common", 0.14, 0.10, "First Assignment", "The first direct hit received each battle is reduced by 8%."),
+    OutfitItem(ELLA_OUTFIT_ID, "Ella's Armour", "S", "Legendary", 0.42, 0.18, "Defensive Opening", "Actions one through six gain +12 Block points and deal 20% less outgoing damage."),
+    OutfitItem(JACK_OUTFIT_ID, "Jack's Armour", "A", "Legendary", 0.36, 0.24, "Prepared Arsenal", "Starts each battle with four ammunition and preserves anchored Fragile."),
+    OutfitItem(ATARAXIA_OUTFIT_ID, "Ataraxia's Robes", "A", "Legendary", 0.32, 0.32, "Shared Feast", "Once per owner action, healing also restores the lowest-HP living ally for 25% and grants that ally +10% next-hit damage."),
+    OutfitItem(FALKA_OUTFIT_ID, "Falka's Mad Scientist Robes", "A", "Legendary", 0.30, 0.25, "Volatile Bounds", "Natural minimum -3 and maximum +4. Natural dice above 12 grant +3% damage per point, capped at +36%."),
+    OutfitItem(GUNHA_OUTFIT_ID, "Gunha's Lab Coat", "A", "Legendary", 0.34, 0.28, "Sane Scientist", "Natural minimum +2 and maximum -1. Natural maxima grant Eureka; at five, the die range becomes maximum-2 through maximum."),
 )
 
 

@@ -372,6 +372,30 @@ PERSONALITY_TRAITS = (
         "Rally the Survivors",
         "In raids, whenever an ally dies, every surviving ally restores 2 Light, gains 1 Protection and stores +20% next-hit damage. Does not revive dead allies.",
     ),
+    PersonalityTrait(
+        "Mythic", "Your Shield",
+        "Someone has to take the hits so the rest of the line can pretend they are brave.",
+        "Raid Escort",
+        "Raid-unique (one active): you always join Clash Aid as a helper and never attack that round. Your Clash Aid contributions gain +10 personal clash help. When a boss attack would kill an ally, 60% chance to interrupt: a fake death window plays first, then you speak, POWER GUARD reflects the full incoming hit (including overkill) ×3 onto the boss, and the saved Fixer says Thanks. Each miss raises the next chance by 25% until it is guaranteed; a successful save resets it to 60%.",
+    ),
+    PersonalityTrait(
+        "Mythic", "The Nightmare",
+        "The boss learns your name first, then your damage, then regret.",
+        "Apex Predator",
+        "Raid-unique (one active): deal ×4 damage to bosses while you are the damage leader, otherwise ×2. Focus Fire escalation against you grows by +30 clash per win instead of +20.",
+    ),
+    PersonalityTrait(
+        "Mythic", "The Medicament",
+        "Turns violence into triage with unsettling efficiency.",
+        "Life Transfusion",
+        "Raid-unique (one active): damage you would deal to a raid boss instead heals the living ally with the lowest absolute HP (you if alone). The boss takes no HP from that hit. Every 2 raid rounds, each living holder has a 5% chance to revive one random fallen raider at 25% healable HP; each failed revive raises that chance by 3% until a revive succeeds. Raid clear rewards (Pool / Unique / XP) are doubled.",
+    ),
+    PersonalityTrait(
+        "Mythic", "The Trickster",
+        "Steals the spotlight, then dares the boss to do something about it.",
+        "Borrowed Aggro",
+        "Raid-unique (one active): at the end of each raid round, 25% chance to intercept the next round's boss focus onto yourself. Each failed intercept raises the chance by 15%. While any living raid boss is below 30% HP, the base chance permanently becomes 40%. The raider you intercepted focus from must attack that round with +10 clash, and takes ×2 damage on their next boss hit (applied after Fragile).",
+    ),
 )
 
 # V19 Thumb/team traits.

@@ -36,6 +36,14 @@ RANK_MAX_HP = {
 ULTIMATE_ROLL_FLOOR = {"E": 6, "D": 7, "C": 8, "B": 9, "A": 10, "S": 12}
 HEAVY_ROLL_FLOOR = {"E": 8, "D": 9, "C": 10, "B": 11, "A": 13, "S": 15}
 RANK_ORDER = ("E", "D", "C", "B", "A", "S")
+RANK_XP_THRESHOLDS = {
+    "E": 0,
+    "D": 1_000,
+    "C": 5_000,
+    "B": 25_000,
+    "A": 100_000,
+    "S": 250_000,
+}
 
 CARD_COST_SELECTION_WEIGHTS = {
     0: 1.35, 1: 1.25, 2: 1.12, 3: 1.00, 4: 0.88,
@@ -52,7 +60,7 @@ GEAR_RARITY_WEIGHTS = {
 RARITY_SORT_ORDER = {"Common": 0, "Rare": 1, "Very Rare": 2, "Legendary": 3, "Mythic": 4}
 
 PVE_REPEAT_XP = {"S": 500, "A": 250, "B": 100, "C": 50, "D": 25, "E": 10}
-PVE_REPEAT_POOL_TICKETS = {"S": 3, "A": 2, "B": 1, "C": 1, "D": 1, "E": 0}
+PVE_REPEAT_POOL_TICKETS = {"S": 24, "A": 18, "B": 12, "C": 8, "D": 6, "E": 4}
 
 RAID_PLAYER_DAMAGE_MULTIPLIER = {"E": 0.55, "D": 0.65, "C": 0.75, "B": 0.85, "A": 1.00, "S": 2.25}
 RAID_BOSS_DAMAGE_MULTIPLIER = {"zena": 0.26, "baral": 0.27}
@@ -72,6 +80,7 @@ CARD_COOLDOWN_OVERRIDES = {
     "r_quick_suppression": 2, "r_feral_knives": 5, "r_mind_crush": 5,
     "r_ground_crash": 5, "r_disposal": 5, "r_pinpoint_shot": 3,
     "furioso": 5, AGNA_HOLLOW_POINT_ID: 5, AMMY_STANCE_CARD_ID: 3,
+    "frostnova": 5, "shac": 5,
 }
 
 RANK_DAMAGE = {

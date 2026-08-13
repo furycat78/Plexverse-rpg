@@ -42,6 +42,9 @@ class WeaponItem:
     passive_name: str
     passive_description: str
     unique_card_id: Optional[str] = None
+    # Additional signatures are additive and optional so every pre-V21 catalog
+    # entry and persisted weapon ID remains source-compatible.
+    extra_card_ids: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -98,3 +101,5 @@ class PvENPCSpec:
     unique_tickets: int = 0
     unlock_deck: bool = True
     training_dummy: bool = False
+    loot_weapon_id: Optional[str] = None
+    loot_outfit_id: Optional[str] = None

@@ -85,7 +85,7 @@ RITA_RAID_BLEED_DECK = (
 RITA_RAID_THUMB_DECK = ("le_regole", "reload", "bayonet_combat", "shock_round", "focus_fire")
 RITA_UP_BLEED_REQUIREMENT = 18
 RITA_UP_BLEED_COST = 18
-RITA_RUSH_BLEED_REQUIREMENT = 24
+RITA_RUSH_BLEED_REQUIREMENT = 12
 RITA_SELF_BLEED_CAP = 40
 RITA_EGO_TRIGGER_CLASH = 6
 RITA_RAID_REGEN_PERCENT = 0.01  # Raid Rita intentionally remains 1%/round; player full-set recovery is 1.5% per completed action.
@@ -117,6 +117,7 @@ REXINIU_CARD_IDS = frozenset({"rexiniu_big_things", "rexiniu_dragging_force"})
 RANGED_BULLET_COSTS = {
     "le_regole": 2, "shock_round": 2, "suppressing_shot": 2, "focus_fire": 4, "summary_judgment": 5, "all_hands_on_deck": 6,
     "atelier_logic": 1, "rexiniu_dragging_force": 2,
+    "out_of_spells": 2,
     # R Corp rabbit pages are ranged and therefore use the same physical ammunition layer.
     "r_concentrated_fire": 2, "r_pinpoint_shot": 3,
 }
@@ -139,9 +140,11 @@ CARD_CHARGE_GAINS = {
 CARD_CHARGE_COSTS = {
     "ripple": 3, "leap": 3, "energy_conversion": 4, "ready_up": 2, "devastating_thrash": 4,
     "uncanny_strike": 6, "energy_beam": 2,
+    "high_voltage": 15, "shac": 30,
 }
 CARD_CHARGE_REQUIREMENTS = {
     "rip_space": 10, "r_feral_knives": 20, "r_mind_crush": 20, "r_ground_crash": 20, "r_disposal": 20,
+    "high_voltage": 15, "shac": 30,
 }
 CHARGE_SIGNATURE_RESERVE = {
     "rose_warp_blade": ("rip_space", 10),
@@ -178,6 +181,28 @@ BLACK_SILENCE_LOCKED_DECK = (
 )
 BLACK_SILENCE_REQUIRED_PAGES = frozenset(BLACK_SILENCE_LOCKED_DECK)
 BLACK_SILENCE_FURIOSO_ID = "furioso"
+
+# V21 Lyozes identities. These are normal-gacha Legendary items and deliberately
+# do not participate in the locked-deck registry.
+ELLA_WEAPON_ID = "ella_wintermoon_spear"
+ELLA_OUTFIT_ID = "ella_wintermoon_armour"
+JACK_WEAPON_ID = "jack_goodhope_gloves"
+JACK_OUTFIT_ID = "jack_goodhope_armour"
+ATARAXIA_WEAPON_ID = "ataraxia_claws"
+ATARAXIA_OUTFIT_ID = "ataraxia_robes"
+FALKA_WEAPON_ID = "falka_exoskeleton"
+FALKA_OUTFIT_ID = "falka_mad_scientist_robes"
+GUNHA_WEAPON_ID = "gunha_ducky_pen"
+GUNHA_OUTFIT_ID = "gunha_lab_coat"
+
+LYOZES_WEAPON_IDS = frozenset({
+    ELLA_WEAPON_ID, JACK_WEAPON_ID, ATARAXIA_WEAPON_ID,
+    FALKA_WEAPON_ID, GUNHA_WEAPON_ID,
+})
+LYOZES_OUTFIT_IDS = frozenset({
+    ELLA_OUTFIT_ID, JACK_OUTFIT_ID, ATARAXIA_OUTFIT_ID,
+    FALKA_OUTFIT_ID, GUNHA_OUTFIT_ID,
+})
 
 # V18.2.4 raid-only Black Silence phase decks. Player Roland keeps the normal nine-page
 # arsenal; these are encounter states used only by the Black Silence raid.

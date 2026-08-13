@@ -3,18 +3,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
+
 try:
     from dotenv import load_dotenv
 
     load_dotenv()
+    load_dotenv(ROOT_DIR / ".env")
+    load_dotenv(ROOT_DIR / "env")
 except ImportError:
     pass
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
 
 PREFIX = "!"
 MUTED_ROLE_ID = 1491440030743269497
 DASCAT_USER_ID = 442009903809429515
+# Discord usernames allowed to `!raid summon` without admin (case-insensitive).
+RAID_SUMMON_USERNAMES = frozenset({"togata_my_beloved"})
 
 CURFEW_WARNING_SECONDS = 30
 CURFEW_MUTE_SECONDS = 30
@@ -38,6 +42,15 @@ TRAIT_REROLL_COST = 1
 GEAR_ROLL_COST = 1
 MAX_MULTI_ROLL = 10
 UNIQUE_ROLL_MYTHIC_CHANCE = 0.20
+POOL_TO_UNIQUE_RATE = 30
+UNIQUE_TO_MYTHICAL_RATE = 50
+DUPLICATE_SELL_POOL_TICKETS = {
+    "Common": 3,
+    "Rare": 5,
+    "Very Rare": 8,
+    "Legendary": 10,
+    "Mythic": 20,
+}
 BATTLE_POOL_REWARD_MIN = 3
 BATTLE_POOL_REWARD_MAX = 5
 BATTLE_UNIQUE_TICKET_CHANCE = 0.10
@@ -53,8 +66,12 @@ BATTLE_LOSER_XP = 250
 BATTLE_DRAW_XP = 375
 DEATHMATCH_XP_TRANSFER = 2_000
 
-BURN_RANK_HP_PER_STACK = 0.0075
-BLEED_RANK_HP_PER_STACK = 0.0075
+BURN_BLEED_FULL_TICK_STACKS = 40
+BURN_BLEED_FULL_TICK_DAMAGE = 50_000
+BURN_RANK_HP_PER_STACK = 0.01125
+FAIRY_RANK_HP_PER_STACK = 0.0075
+# Burn/Bleed/Fairy ticks on raid bosses and roguelike enemies use this × the applier's max HP.
+BOSS_DOT_APPLIER_HP_MULT = 2
 MAX_STATUS_STACKS = 20
 STATUS_DECAY_DIVISOR = 1.50
 MAX_EXHAUSTED_PAGES = 20
@@ -70,6 +87,8 @@ SERUM_W_IMPACT_DELAY = 2.0
 
 BACKSTREETS_IMAGE_FILE = ROOT_DIR / "night_in_the_backstreets.jpg"
 HEALTH_IMAGE_FILE = ROOT_DIR / "health_heart.png"
+PROFILE_IMAGE_DIR = ROOT_DIR / "profile_images"
+PROFILE_IMAGE_MAX_BYTES = 8 * 1024 * 1024
 SERUM_W_PREPARE_FILE = ROOT_DIR / "serum_w_prepare.gif"
 SERUM_W_TELEPORT_FILE = ROOT_DIR / "serum_w_teleport.gif"
 SERUM_W_DEATH_FILE = ROOT_DIR / "serum_w_death.gif"
@@ -95,6 +114,9 @@ XIAO_MANIFEST_CLASH = 5
 HARD_RAID_CHANCE = 0.30
 HARD_RAID_HP_MULTIPLIER = 1.75
 HARD_RAID_REWARD_MULTIPLIER = 1.20
+# Victory placement bonuses on Pool / Unique / XP (applied after contribution scaling).
+RAID_DAMAGE_TOP_REWARD_MULT = (2.0, 1.5, 1.25)  # #1 / #2 / #3 damage
+RAID_SUPPORT_TOP_REWARD_MULT = 2.0  # #1 Clash Aid support
 
 GREY_MEDIOCRACY_BASE_FULL_LIGHT = 10
 GREY_MEDIOCRACY_MAX_LIGHT = 40
@@ -111,7 +133,14 @@ RAID_PING_ROLE_ID = 1535671073625079858
 RAID_JOIN_SECONDS = 5 * 60
 RAID_RANDOM_MIN_SECONDS = 45 * 60
 RAID_RANDOM_MAX_SECONDS = 90 * 60
-RAID_MAX_ROUNDS = 60
+RAID_MAX_ROUNDS = 60  # legacy constant; raid loop no longer caps on this
+RAID_ROUND_LOG_DELAY = 2.0  # seconds between raid round log embeds
+RAID_DIALOGUE_DELAY = 1.6  # seconds between death / Medicament cinematic images
+RAID_SHIELD_DELAY = 1.0  # Your Shield dialogue / POWER GUARD / Thanks
+RAID_VICTORY_STRIKE_DELAY = 2.0  # pause after FINAL STRIKE before the round window
+RAID_NIGHTMARE_RAGE_DAMAGE = 100_000
+MAX_PLAYER_DIALOGUE_LINES = 10
+MAX_DIALOGUE_LINE_LENGTH = 140
 RAID_POOL_TICKET_MIN = 25
 RAID_POOL_TICKET_MAX = 35
 RAID_UNIQUE_TICKETS = 5
@@ -125,6 +154,27 @@ RAID_XP_WIN_DEAD = 5_000
 RAID_XP_WIN_SURVIVE = 10_000
 RAID_BOSS_STATUS_STACK_MULTIPLIER = 0.40
 RAID_BOSS_DOT_DAMAGE_MULTIPLIER = 0.20
+RAID_BOSS_STATUS_CAP_MULTIPLIER = 2
+RAID_BOSS_STATUS_DECAY = 1  # stacks shed on the interval below
+RAID_BOSS_STATUS_DECAY_INTERVAL = 2  # lose 1 stack of each status every N raid rounds
+RAID_HP_PER_PARTICIPANT = 0.50
+RAID_HP_PER_PARTICIPANT_LARGE = 1.00  # Hard: each raider beyond the first 5
+RAID_HP_PER_PARTICIPANT_NORMAL = 0.25
+RAID_HP_PER_PARTICIPANT_LARGE_NORMAL = 0.50  # Normal: each raider beyond the first 5
+RAID_EMPOWER_CLASH_BONUS = 40  # Hard empowered attack clash
+RAID_EMPOWER_DAMAGE_MULTIPLIER = 16.0  # Hard: +1500% → 16× total damage
+RAID_EMPOWER_CLASH_BONUS_NORMAL = 30
+RAID_EMPOWER_DAMAGE_MULTIPLIER_NORMAL = 8.0  # Normal: +700% → 8× total damage
+RAID_HELP_CHANCE = 0.10
+RAID_BOSS_BASE_CLASH = 10
+RAID_LEADER_FOCUS_CLASH = (20, 40, 60)  # legacy; Focus Fire now grows +20 per leader win
+RAID_LEADER_FOCUS_DAMAGE = (1.0, 3.0, 5.0)  # unused
+RAID_LEADER_FOCUS_LOSSES_TO_ESCALATE = 3  # unused; lock-on-stop replaces staged escalation
+RAID_FOCUS_CLASH_PER_WIN = 20
+RAID_FOCUS_NIGHTMARE_CLASH_PER_WIN = 30  # unique Nightmare holder: +30 per win instead of +20
+RAID_FOCUS_DAMAGE_WINDOW_ROUNDS = 2
+RAID_SAFE_ROUNDS_FOR_REGEN = 3
+RAID_SAFE_REGEN_PERCENT = 0.05
 RAID_LOOT_CHANCE = 0.50
 
 CHARGE_MAX_NORMAL = 10

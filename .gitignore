@@ -1,7 +1,6 @@
-__pycache__/
-*.pyc
 .env
 .venv/
 venv/
 player_stats.sqlite3
 *.log
+env

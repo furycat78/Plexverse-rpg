@@ -22,6 +22,11 @@ from bot.data.identities import (
     RITA_WEAPON_ID,
     XIAO_WEAPON_ID,
     ZENA_WEAPON_ID,
+    ATARAXIA_WEAPON_ID,
+    ELLA_WEAPON_ID,
+    FALKA_WEAPON_ID,
+    GUNHA_WEAPON_ID,
+    JACK_WEAPON_ID,
 )
 from bot.data.models import WeaponItem
 
@@ -77,7 +82,7 @@ WEAPONS = (
     WeaponItem(AGNA_WEAPON_ID, "Omnimorph Hexagrams", "S", "Mythic", 1.42, 4, "Thirty Hexagrams", "Locks Agna to her improved Hana arsenal. Every Hexagram converts 1% of ordinary defence into unpierceable True Armour, capped at 30%. At 15, lost clashes still deal one-third attack damage. At 30, the strengthened Hollow Point is generated and prioritised.", AGNA_HOLLOW_POINT_ID),
     WeaponItem(ZENA_WEAPON_ID, "Zena's Arbiter Arsenal", "S", "Mythic", 1.48, 7, "Arbiter of the Head", "Raid-exclusive. Locks the battle deck to Thin Line, Line, Thick Line, Bird Cage and Shockwave.", None),
     WeaponItem(BARAL_WEAPON_ID, "Baral's Claw Arm", "S", "Mythic", 1.45, 6, "Executioner of the Head", "Raid-exclusive. Locks the deck to Consume, Trail and Serum K/R/W plus Trisereum Cocktail. Serum W has a 5-action cooldown; Serum pages are intentionally lower-clash than other raid ultimates but gain sustain, status pressure and Heavy Roll floors.", None),
-    WeaponItem(RITA_WEAPON_ID, "Silver Chain of King's Row", "S", "Mythic", 1.48, 7, "Capo dei Capi — Silver Chain", "Raid-exclusive. Does NOT lock the deck. Upgrades the three Rusted Chain pages (Want a Taste of this Chain?, Head-to-Head, Now Die) and all Thumb pages, allowing a dedicated Bleed build or a dedicated Thumb build. Full set heals 1.5% max HP each completed action, resists 75% of Bleed damage and turns self-Bleed into clash/damage momentum. Up... requires/consumes 18 self-Bleed and then locks itself until the 24-Bleed Rush Forward is used; Rush Forward then rotates back to Up....", RITA_UP_ID),
+    WeaponItem(RITA_WEAPON_ID, "Silver Chain of King's Row", "S", "Mythic", 1.48, 7, "Capo dei Capi — Silver Chain", "Raid-exclusive. Does NOT lock the deck. Upgrades the three Rusted Chain pages (Want a Taste of this Chain?, Head-to-Head, Now Die) and all Thumb pages. Full set heals 1.5% max HP each completed action, resists 75% of Bleed damage and turns self-Bleed into momentum. Up... requires/consumes 18 self-Bleed; Rush Forward requires 12.", RITA_UP_ID),
     WeaponItem(GRANHIER_WEAPON_ID, "Granhier's Dragon Claw", "S", "Mythic", 1.47, 6, "Azure Dragon Furnace", "Raid-exclusive. The Dragon Claw upgrades B-rank Liu pages into controlled S-rank techniques. The full set is immune to Burn and converts it into persistent Azure Flame; fuel bonuses are capped instead of scaling explosively. Adds Drazk'hlor and Azure Flame.", GRANHIER_DRAZKHLOR_ID),
     WeaponItem("hana_judgement_blade", "Hana Judgement Blade", "A", "Rare", 1.24, 3, "Official Assessment", "Gain +1 clash power for every two rank tiers above the opponent."),
     WeaponItem("purple_tear_replica", "Purple Tear Replica", "A", "Very Rare", 1.23, 3, "Adaptive Stance", "Exact passive: +5% direct page damage, +3 percentage points Block and +3 percentage points Dodge on every clash."),
@@ -110,6 +115,17 @@ WEAPONS = WEAPONS + (
     WeaponItem("maxim_rhino_gauntlets", "Maxim's Rhino Gauntlets", "S", "Legendary", 1.43, 7, "Maximum Crash", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +6% Block; at 20 Charge gain +10% damage. Adds Ground Crash.", "r_ground_crash"),
     WeaponItem("rudolph_reindeer_blade", "Rudolph's Reindeer Blade", "S", "Legendary", 1.43, 7, "Reindeer Treatment", "Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +1 clash; losing a clash while above 11 Charge stores +10% next-hit damage. Adds Mind Crush.", "r_mind_crush"),
     WeaponItem(NIKOLAI_WEAPON_ID, "Nikolai's Command Saber", "S", "Mythic", 1.46, 7, "The Commander / Finishing Touch", "Rollable Mythic. Triple-R Charge capacity 30. At 30 Charge, offensive pages gain an additional +1 clash/+10% direct page damage. At 11+ Charge gain +1 clash and +10% damage. Finishing Touch marks an enemy only after Nikolai lands 3 attacks on that same target; while marked, all direct page damage from any attacker is amplified by 25% against it. Adds Disposal.", "r_disposal"),
+)
+
+# V21 Lyozes normal-gacha Legendary identities. Rank controls when an item can
+# roll; rarity controls odds and signature cooldowns.
+WEAPONS = WEAPONS + (
+    WeaponItem("finn_rookie_baton", "Finn's Rookie Baton", "E", "Common", 1.04, 0, "Rookie Courage", "The first damaging page each battle gains +5% damage."),
+    WeaponItem(ELLA_WEAPON_ID, "Ella's Spear", "S", "Legendary", 1.43, 7, "Wintermoon", "Adds Frostnova. From action seven onward Chill applications gain +2 and direct page damage gains 25%.", "frostnova"),
+    WeaponItem(JACK_WEAPON_ID, "Jack's Gloves", "A", "Legendary", 1.39, 6, "Preserved Weakness", "Adds I May Be Out of Spells… and Ekstaz Von. Gain +10% damage per 3 target Fragile, capped at +30%.", "out_of_spells", ("ekstaz_von",)),
+    WeaponItem(ATARAXIA_WEAPON_ID, "Ataraxia's Claws", "A", "Legendary", 1.39, 6, "Bloodfeast Sovereign", "Adds Devour and strengthens the Bloodfiend Bleed/Bloodfeast engine.", "devour"),
+    WeaponItem(FALKA_WEAPON_ID, "Falka's Exoskeleton", "A", "Legendary", 1.39, 6, "High-Capacity Circuit", "Charge capacity 30. Adds SHAC.", "shac"),
+    WeaponItem(GUNHA_WEAPON_ID, "Gunha's Ducky Pen", "A", "Legendary", 1.38, 6, "Calculation", "Adds Breakthrough. Different consecutive pages raise natural minimum by 1, capped at 3; a repeated page resets Calculation.", "breakthrough"),
 )
 
 
@@ -151,6 +167,7 @@ WEAPON_LIGHT_BONUSES = {
     GRANHIER_WEAPON_ID: (5, 3, 1),
     KAYSEY_WEAPON_ID: (6, 4, 2),
     NIKOLAI_WEAPON_ID: (2, 1, 0),
+    ELLA_WEAPON_ID: (2, 1, 0),
 }
 
 

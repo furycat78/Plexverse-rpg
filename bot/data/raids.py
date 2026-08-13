@@ -116,3 +116,32 @@ RAID_ALIASES = {
     "granhier": "granhier", "azure dragon": "granhier",
     "kaysey": "distorted_kaysey", "distorted kaysey": "distorted_kaysey", "distortion kaysey": "distorted_kaysey",
 }
+
+# Victory ticket haul by raid difficulty: (pool_min, pool_max, unique, mythical).
+# XP is unchanged. Kaysey's three-phase undistortion sits far above the rest.
+RAID_TICKET_DROPS = {
+    "purple_tear": (45, 60, 8, 0),
+    "xiao": (55, 75, 10, 0),
+    "granhier": (60, 85, 12, 0),
+    "red_mist": (75, 100, 14, 1),
+    "binah": (85, 115, 16, 1),
+    "silver_chain": (95, 130, 18, 1),
+    "black_silence": (110, 150, 22, 2),
+    "head": (140, 190, 26, 3),
+    "distorted_kaysey": (240, 340, 40, 6),
+}
+
+
+def raid_ticket_drop(definition_key: str) -> tuple:
+    return RAID_TICKET_DROPS.get(
+        str(definition_key),
+        (25, 35, 5, 0),
+    )
+
+
+def format_raid_ticket_drop(definition_key: str) -> str:
+    pool_min, pool_max, unique, mythical = raid_ticket_drop(definition_key)
+    text = f"{pool_min}–{pool_max} Pool + {unique} Unique"
+    if mythical:
+        text += f" + {mythical} Mythical"
+    return text
